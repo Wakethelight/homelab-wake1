@@ -1,0 +1,22 @@
+# Append to %USERPROFILE%\.ssh\config (Windows) and replace <user>.
+# StrictHostKeyChecking accept-new keeps rebuilds painless in a lab;
+# after reflashing a Pi run:  ssh-keygen -R <host-or-ip>
+
+Host pi-*
+    User <user>
+    IdentityFile ~/.ssh/id_ed25519_lab
+    StrictHostKeyChecking accept-new
+    ServerAliveInterval 30
+
+Host pi-gw
+    # Tailscale MagicDNS name once Tailscale is up (or use pi-gw.local / its Tailscale IP before that)
+    HostName pi-gw
+
+Host pi-node1
+    HostName 10.50.0.11
+
+Host pi-node2
+    HostName 10.50.0.12
+
+Host pi-node3
+    HostName 10.50.0.13

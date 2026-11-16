@@ -1,0 +1,27 @@
+name: weekly-learning-issue
+
+# Opens a "Week of ..." issue every Monday at 12:00 UTC (7am US Eastern in winter)
+# and assigns it to you, so GitHub notifies you. Scheduled runs use the default branch.
+on:
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create weekly issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh issue create \
+            --title "Week of $(date +%F)" \
+            --body-file .github/weekly-template.md \
+            --assignee "${{ github.repository_owner }}"

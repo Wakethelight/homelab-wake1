@@ -1,0 +1,53 @@
+# Week 1, Friday: a tiny test VM in the spoke so you can inspect effective routes and run
+# commands without a public IP. Rename to vm.tf (after network.tf exists) to use it.
+# Costs pennies per hour; `terraform destroy` when you're done.
+#
+# Not validated against a live subscription. If you get SkuNotAvailable, list small sizes:
+#   az vm list-skus -l eastus --size Standard_B -o table
+# pick one with no restrictions, and change `size`.
+
+variable "admin_ssh_public_key" {
+  description = "Public key for the test VM's admin user (contents of your .pub file)."
+  type        = string
+}
+
+resource "azurerm_network_interface" "spoke1_vm" {
+  name                = "nic-spoke1-vm"
+  location            = azurerm_resource_group.net.location
+  resource_group_name = azurerm_resource_group.net.name
+  tags                = local.tags
+
+  ip_configuration {
+    name                          = "internal"
+    subnet_id                     = azurerm_subnet.spoke1_app.id
+    private_ip_address_allocation = "Dynamic"
+  }
+}
+
+resource "azurerm_linux_virtual_machine" "spoke1" {
+  name                            = "vm-spoke1-test"
+  location                        = azurerm_resource_group.net.location
+  resource_group_name             = azurerm_resource_group.net.name
+  size                            = "Standard_B1s"
+  admin_username                  = "labadmin"
+  disable_password_authentication = true
+  network_interface_ids           = [azurerm_network_interface.spoke1_vm.id]
+  tags                            = local.tags
+
+  admin_ssh_key {
+    username   = "labadmin"
+    public_key = var.admin_ssh_public_key
+  }
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Standard_LRS"
+  }
+
+  source_image_reference {
+    publisher = "Canonical"
+    offer     = "ubuntu-24_04-lts"
+    sku       = "server"
+    version   = "latest"
+  }
+}

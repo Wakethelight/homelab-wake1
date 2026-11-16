@@ -1,0 +1,85 @@
+# Roadmap: Nov 2026 to Feb 2027
+
+Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is where networking, policy, AKS and AI live. Everything is built from code in this repo.
+
+## Daily rhythm (1 hour, weekdays)
+
+| Day | Focus |
+|---|---|
+| Mon | **Kubernetes on the Pi cluster.** Exam-style: bash on `pi-node1`, timed. |
+| Tue | **Azure networking / foundation** |
+| Wed | **Policy and security** |
+| Thu | **Dev + IaC:** Python, Terraform, pipelines, Helm |
+| Fri | **Integration:** tie the week together, commit, 15-minute review in `LEARNING.md` |
+
+- **Minimum viable day: 15 minutes.** A short day still counts. A skipped day doesn't reset anything.
+- Two missed weeks in a row means cut scope, not quit.
+- Weekends are off. One optional catch-up hour.
+- The GitHub workflow opens a "Week of ..." issue every Monday and notifies you.
+
+## Calendar
+
+| Wk | Starts | Focus | Cert / milestone |
+|---|---|---|---|
+| 0 | Fri Nov 13 | Build the Pi lab (gateway + 3-node HA K3s) | |
+| 1 | Mon Nov 16 | Azure foundation: state, budget, OIDC, CI, hub-spoke | |
+| 2 | Mon Nov 23 | Azure Policy as code *(Thanksgiving week: go light)* | |
+| 3 | Mon Nov 30 | Private Link + private DNS break/fix | Applied Skill (networking) |
+| 4 | Mon Dec 7 | Private AKS in Terraform | |
+| 5 | Mon Dec 14 | AKS security + Azure OpenAI basics | |
+| 6 | Mon Dec 21 | Helm as a consumer *(holidays: 30 min/day is fine)* | |
+| 7 | Mon Dec 28 | Helm as an author *(holidays)* | |
+| 8 | Mon Jan 4 | Lab Console v1 + timed CKA drills | **Book the CKA** |
+| 9 | Mon Jan 11 | Board (Grafana) + Scenarios | killer.sh #1 |
+| 10 | Mon Jan 18 | Console hardening + kubeadm/HA drills on Azure VMs | killer.sh #2 |
+| 11 | Mon Jan 25 | **Sit the CKA** | CKA |
+| 12 | Mon Feb 1 | APIM as AI gateway in front of Azure OpenAI | |
+| 13 | Mon Feb 8 | "Explain this failure" button + optional RAG | |
+| 14 | Mon Feb 15 | Arc, backups, pick the next credential | Decision |
+
+## Week details
+
+### Week 0: Pi lab (Nov 13-15)
+Runbook: [docs/pi-lab.md](docs/pi-lab.md). Done when all 4 Pis are up, the cluster has 3 Ready servers booted from SSD, `kubectl` works from your PC, and the fsync test passes on all three drives.
+
+### Week 1: Azure foundation (Nov 16-22)
+Checklist: [docs/week-01.md](docs/week-01.md). Remote state, budget alerts, GitHub OIDC with no stored secrets, Terraform CI on pull requests, hub-spoke with NSG and UDR.
+
+### Week 2: Azure Policy as code
+- Custom definition: deny public network access on storage accounts.
+- Group it into an initiative; assign it with Terraform.
+- DeployIfNotExists policy for diagnostic settings; run a remediation task.
+- Assign the NIST SP 800-53 Rev. 5 built-in initiative in audit mode and read the compliance results.
+
+### Week 3: Private Link and private DNS
+- Storage account with a private endpoint. Unlink the private DNS zone on purpose and diagnose with `nslookup` from a spoke VM.
+- Write the runbook "Can't reach X: the checks I run in order."
+- Check Microsoft Learn Applied Skills for the Azure virtual networking skill; confirm its current name and price, then take it.
+
+### Weeks 4-5: AKS and security
+- W4: private AKS in Terraform: Azure CNI Overlay, workload identity, Entra ID RBAC, ACR behind a private endpoint, UDR to a firewall/NVA.
+- W5: Azure Policy for Kubernetes (Gatekeeper): deny privileged, require limits, allow only your ACR. Key Vault secrets via the CSI driver with workload identity. Trivy in the pipeline. Thursdays: Azure OpenAI with a private endpoint and managed identity.
+
+### Weeks 6-7: Helm
+- W6 (consumer): repos, `helm show values`, install with a values file, upgrade, break, rollback, `helm template`. Prometheus + Grafana on the Pi cluster using the standalone charts (not kube-prometheus-stack, which is heavy for 3 nodes).
+- W7 (author): `helm create labconsole`, templating, hooks, dependencies, `helm lint` and `kubeconform` in CI, push to ACR as OCI, install on AKS with Terraform's `helm_release`.
+- Do at least one Kustomize exercise too; the CKA may cover it.
+
+### Weeks 8-10: Lab Console and CKA prep
+One FastAPI app, two modes: **Board** (full-screen Grafana) and **Console** (buttons that act on the cluster) plus a **Scenarios** panel of break/fix exercises for you and your wife.
+- RBAC: read-only ClusterRole cluster-wide, write access only in a `sandbox` namespace. Never cluster-admin.
+- Deploys to both clusters from one chart and two values files (`values-pi.yaml`, `values-aks.yaml`).
+- CKA: timed drills on Mondays, book the exam in W8, killer.sh sessions in W9 and W10. HA and `kubeadm upgrade` drills run on temporary Azure VMs built with Terraform + cloud-init, then destroyed.
+
+### Week 11: CKA
+Sit the exam. Retro in `LEARNING.md`.
+
+### Weeks 12-14: AI, Arc, next step
+- W12: APIM in front of Azure OpenAI: token limits, logging, chargeback. Check what's available in your target cloud and impact level before designing anything for work.
+- W13: "Explain this failure" button in the Console: send pod events and logs, secrets redacted first, through APIM; show the diagnosis. Optional: private RAG with Azure AI Search.
+- W14: Azure Arc connect the Pi cluster, apply Policy for Kubernetes and GitOps (Flux) to it from Azure. restic backups to Blob. Choose the next credential: CKS, SC-500 or AZ-500 (check the exam pages for how they relate), AZ-700, or Terraform Associate.
+
+## Credentials: practical notes
+
+- CKA voucher price and validity vary between sources ($395 vs $445; 2 vs 3 years). Confirm on the Linux Foundation page before paying. The Linux Foundation has historically run discounts around Black Friday and Cyber Monday (Nov 27 and Nov 30 this year); vouchers last 12 months, so an early discounted purchase can be scheduled later. Verify the current offer.
+- The voucher includes a free retake and two killer.sh sessions. Save them for W9 and W10.

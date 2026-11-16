@@ -1,0 +1,10 @@
+# Keep Linux-side files LF even when checked out on Windows,
+# otherwise scripts copied to the Pis fail with "bad interpreter" / "\r" errors.
+* text=auto
+*.sh   text eol=lf
+*.conf text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.tf   text eol=lf
+*.md   text eol=lf
+*.ps1  text eol=crlf
