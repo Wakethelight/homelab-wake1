@@ -3,9 +3,18 @@
   Create one GitHub milestone per phase and one issue per week from the roadmap.
 
 .NOTES
-  Run ONCE from the repo root, after `gh auth login` and after the repo is pushed.
-  Re-running creates duplicate issues, so don't.
+  Safe to re-run. Existing milestones and issues are reused (matched by title),
+  and any issue missing its milestone gets it attached.
+  Run from anywhere inside the cloned repo, after `gh auth login`.
 #>
+
+$ErrorActionPreference = 'Stop'
+
+$repo = gh repo view --json nameWithOwner --jq '.nameWithOwner'
+if ($LASTEXITCODE -ne 0 -or -not $repo) {
+  throw 'gh could not find the repo. Run this from inside the cloned repo folder.'
+}
+Write-Host "Repo: $repo"
 
 $phases = [ordered]@{
   'Phase 0 - Pi lab'              = '2026-11-16'
@@ -14,9 +23,6 @@ $phases = [ordered]@{
   'Phase 3 - Helm'                = '2027-01-03'
   'Phase 4 - Lab Console and CKA' = '2027-01-31'
   'Phase 5 - AI, Arc, next cert'  = '2027-02-21'
-}
-foreach ($p in $phases.GetEnumerator()) {
-  gh api repos/{owner}/{repo}/milestones -f "title=$($p.Key)" -f "due_on=$($p.Value)T12:00:00Z" | Out-Null
 }
 
 $weeks = @(
@@ -91,9 +97,42 @@ $weeks = @(
       'Pick the next credential') }
 )
 
+# ---- Milestones: create any that are missing ---------------------------------------------------
+$existingMs = @(gh api "repos/$repo/milestones?state=all&per_page=100" | ConvertFrom-Json)
+if ($LASTEXITCODE -ne 0) { throw 'Could not list milestones.' }
+
+foreach ($p in $phases.GetEnumerator()) {
+  if ($existingMs.title -contains $p.Key) {
+    Write-Host "Milestone exists:  $($p.Key)"
+    continue
+  }
+  # Send a JSON body on stdin instead of repeated -f flags.
+  $json = @{ title = $p.Key; due_on = "$($p.Value)T12:00:00Z" } | ConvertTo-Json -Compress
+  $json | gh api --method POST "repos/$repo/milestones" --input - | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Could not create milestone '$($p.Key)'." }
+  Write-Host "Milestone created: $($p.Key)"
+}
+
+# ---- Issues: reuse by title, create the rest, make sure each has its milestone -----------------
+$existingIssues = @(gh issue list --state all --limit 200 --json number,title | ConvertFrom-Json)
+if ($LASTEXITCODE -ne 0) { throw 'Could not list issues.' }
+
 foreach ($w in $weeks) {
+  $match = $existingIssues | Where-Object { $_.title -eq $w.Title } | Select-Object -First 1
+
+  if ($match) {
+    gh issue edit $match.number --milestone $w.Phase | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Could not set the milestone on issue #$($match.number)." }
+    Write-Host "Issue #$($match.number) updated: $($w.Title)"
+    continue
+  }
+
   $list = ($w.Items | ForEach-Object { "- [ ] $_" }) -join "`n"
   $body = "Details: see ROADMAP.md in the repo.`n`n$list`n`n**Friday review:** what shipped / what broke / what's next, then add it to LEARNING.md."
   gh issue create --title $w.Title --body $body --milestone $w.Phase --assignee '@me' | Out-Null
-  Write-Host "Created: $($w.Title)"
+  if ($LASTEXITCODE -ne 0) { throw "Could not create issue '$($w.Title)'." }
+  Write-Host "Issue created: $($w.Title)"
 }
+
+Write-Host ''
+Write-Host 'Done. Check:  gh issue list --milestone "Phase 1 - Azure foundation"'

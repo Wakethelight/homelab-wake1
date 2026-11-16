@@ -19,7 +19,7 @@ param(
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force -Path (Split-Path $OutFile) | Out-Null
 
-$raw = ssh "$User@$Server" 'sudo cat /etc/rancher/k3s/k3s.yaml'
+$raw = ssh "$User@$Server" 'cat ~/.kube/config'
 if ($LASTEXITCODE -ne 0 -or -not $raw) { throw "Could not read the kubeconfig from $Server (is Tailscale up and K3s installed?)" }
 
 $text = ($raw -join "`n")
