@@ -8,23 +8,355 @@ Replace `<owner>` with your GitHub username and `<sa>` with your state storage a
 
 ---
 
-## Mon: Kubernetes drills (exam-style, timed)
+## Mon: Kubernetes drills (guided)
 
-**Goal:** speed and accuracy with `kubectl`, from bash on the node.
+**How Mondays work in Weeks 1-3:** each drill walks you through what you're building, the commands, what you should see, and why. Do each drill guided once, then once from memory. **No timer yet.** From Week 4, Mondays open with a timed replay of earlier drills.
+
+**One hour is enough for drills 1-3.** Drills 4 and 5 can roll into Friday or next Monday. One drill you understand beats five you rushed.
+
+Keep [k8s-reference.md](k8s-reference.md) open in a browser tab.
+
+### Setup (once, 5 min)
 
 ```bash
 ssh pi-node1
 ```
 
-Do each against the clock, using only `kubectl explain`, `--help`, and the Kubernetes docs (one tab):
+On the node:
 
-1. Create a Deployment `web` (nginx, 3 replicas) and expose it as a ClusterIP Service on port 80. **Target: 90 seconds.** Generate YAML with `k create deploy web --image=nginx --replicas=3 $do > web.yaml`.
-2. Write a Pod with CPU/memory requests and limits and a `nodeSelector` for `kubernetes.io/hostname=pi-node2`. **5 min.**
-3. In namespace `lab`: default-deny all ingress, then allow only pods labelled `app=client` to reach `app=web` on port 80. Test with two throwaway pods (`k run test --rm -it --image=busybox -- wget -qO- -T2 web`). **8 min.**
-4. `k cordon pi-node3`, `k drain pi-node3 --ignore-daemonsets --delete-emptydir-data`, confirm pods moved, `k uncordon pi-node3`. **3 min.**
-5. Get all pods sorted by creation time with custom columns, using `-o custom-columns` or `--sort-by`. **3 min.**
+```bash
+# 1. Make vim indent YAML with 2 spaces
+cat >> ~/.vimrc <<'EOF'
+set expandtab
+set tabstop=2
+set shiftwidth=2
+set number
+EOF
 
-**Done when:** you can do 1 and 4 without looking anything up. Log your times in `LEARNING.md`.
+# 2. A namespace just for drills, set as your default
+k create ns drills
+k config set-context --current --namespace=drills
+k config view --minify | grep namespace      # should print: namespace: drills
+
+# 3. A folder for your YAML files
+mkdir -p ~/drills && cd ~/drills
+```
+
+**Why a namespace:** cleanup is one command, and setting the namespace with `set-context` is how many exam tasks start.
+
+**vim in 30 seconds:**
+- `vi file.yaml` opens the file.
+- Press `i` to start typing and `Esc` to stop.
+- `:wq` then Enter saves and quits. `:q!` quits without saving.
+- `dd` deletes a line and `u` undoes.
+
+If you'd rather, `nano file.yaml` is fine for now (Ctrl+O saves, Ctrl+X exits).
+
+---
+
+### Drill 1: Deployment + ClusterIP Service
+
+**Goal:** 3 nginx pods behind one stable internal address.
+
+**1. Generate the YAML and read it**
+```bash
+k create deploy web --image=nginx --replicas=3 $do > web.yaml
+cat web.yaml
+```
+`$do` means `--dry-run=client -o yaml`: print the YAML, create nothing. In the file, find `replicas: 3` and the label `app: web`. The label appears on the Deployment, in `selector.matchLabels` and on the pod `template`. The selector and the template labels **must match**; that's how the Deployment knows which pods are its own.
+
+**2. Create it and check it**
+```bash
+k apply -f web.yaml
+k get deploy web                    # READY 3/3
+k get pods -l app=web -o wide       # 3 pods Running, spread over nodes
+```
+`-l app=web` means "only pods carrying this label".
+
+**3. Expose it**
+```bash
+k expose deploy web --port=80 --target-port=80
+k get svc web                       # TYPE ClusterIP, an address like 10.43.x.x
+```
+- ClusterIP is the default Service type. It's a stable IP and DNS name that only works **inside** the cluster.
+- `--port` is the port the Service listens on, and `--target-port` is the container's port.
+
+**4. Prove the Service found the pods**
+```bash
+k get endpointslices -l kubernetes.io/service-name=web
+```
+You should see 3 IPs matching the pods. **No IPs means the Service's selector doesn't match the pods' labels**, the most common Service bug.
+
+**5. Test from inside the cluster**
+```bash
+k run test --rm -it --image=busybox --restart=Never -- wget -qO- web
+```
+nginx HTML means it works. The name `web` resolves because CoreDNS gives every Service a name (`web.drills.svc.cluster.local`), and inside the same namespace the short name `web` is enough.
+
+**6. Clean up, then repeat steps 1-5 from memory**
+```bash
+k delete deploy,svc web
+```
+Stuck? `k create deploy -h` and `k expose -h` show examples.
+
+**You've got it when** you can explain why the Service found the pods (the labels match the selector).
+
+---
+
+### Drill 2: Pod with requests, limits and a nodeSelector
+
+**Goal:** one pod that reserves a set amount of CPU and memory, can't use more than a cap, and must run on pi-node2.
+
+**1. Generate the YAML and open it**
+```bash
+k run sized --image=nginx $do > sized.yaml
+vi sized.yaml
+```
+
+**2. Edit the `spec:` section to look like this**
+
+Add `nodeSelector` and fill in `resources`. Leave the other lines alone.
+```yaml
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: pi-node2
+  containers:
+  - image: nginx
+    name: sized
+    resources:
+      requests:
+        cpu: 100m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 128Mi
+```
+The generated file has `resources: {}`. **Replace that line**, don't add a second `resources`.
+
+What the values mean:
+- `100m` is 0.1 of a CPU core. `Mi` is mebibytes.
+- **requests:** what the scheduler reserves when picking a node.
+- **limits:** a hard cap. A container over its CPU limit gets slowed down. One over its memory limit gets killed (`OOMKilled`).
+
+Where did `kubernetes.io/hostname` come from? Every node carries labels:
+```bash
+k get nodes --show-labels
+```
+
+**3. Apply it and check it**
+```bash
+k apply -f sized.yaml
+k get pod sized -o wide                                    # NODE = pi-node2
+k describe pod sized | grep -A6 -i limits
+k get pod sized -o jsonpath='{.status.qosClass}{"\n"}'     # Burstable
+```
+The **QoS class** depends on requests and limits:
+- **Guaranteed:** requests equal limits for everything.
+- **Burstable:** some requests set, as here.
+- **BestEffort:** nothing set. When a node runs short of memory, BestEffort pods are evicted first.
+
+**4. Break it on purpose**
+```bash
+k delete pod sized
+sed -i 's/pi-node2/pi-node9/' sized.yaml
+k apply -f sized.yaml
+k get pod sized                     # Pending
+k describe pod sized | tail -5      # Events: "didn't match Pod's node affinity/selector"
+```
+This is how to read **any** Pending pod: run `describe` and read the Events at the bottom.
+
+Why delete first? Most pod fields can't be changed on a running pod. `k replace --force -f sized.yaml` does the delete and re-create in one step.
+
+**5. Clean up**
+```bash
+k delete pod sized $now
+```
+`$now` means `--force --grace-period 0`: delete immediately. Fine for drills, but don't use it on real workloads.
+
+---
+
+### Drill 3: NetworkPolicy (default deny, then allow one client)
+
+**Goal:** in namespace `lab`, block all incoming pod traffic, then allow only pods labelled `app=client` to reach `app=web` on port 80.
+
+K3s has a built-in network policy controller, so policies are actually enforced here. Some network plugins ignore policies completely, so a policy can look correct and do nothing. On AKS you choose the policy engine when you create the cluster.
+
+**1. Set up a target**
+```bash
+k create ns lab
+k -n lab create deploy web --image=nginx
+k -n lab expose deploy web --port=80
+k -n lab get pods,svc
+```
+
+**2. Baseline: everything is allowed**
+```bash
+k -n lab run client --rm -it --image=busybox --restart=Never --labels=app=client -- wget -qO- -T2 web
+k -n lab run other  --rm -it --image=busybox --restart=Never --labels=app=other  -- wget -qO- -T2 web
+```
+Both print HTML. `-T2` means give up after 2 seconds.
+
+**3. Default deny for incoming traffic**
+
+`vi deny.yaml`:
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: lab
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+```
+- `podSelector: {}` means every pod in the namespace.
+- Listing `Ingress` with no `ingress:` rules means nothing is allowed in.
+
+```bash
+k apply -f deny.yaml
+```
+Re-run both tests from step 2. Both should now fail with `download timed out`.
+
+**4. Allow only the client**
+
+`vi allow.yaml`:
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-client-to-web
+  namespace: lab
+spec:
+  podSelector:
+    matchLabels:
+      app: web
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: client
+    ports:
+    - protocol: TCP
+      port: 80
+```
+```bash
+k apply -f allow.yaml
+k -n lab describe netpol            # the rules in plain English
+```
+Re-run the tests. `client` gets HTML, and `other` times out.
+
+**5. How it works**
+- **Policies only add permissions.** Once any policy selects a pod, that pod's traffic in that direction is denied unless some policy allows it. That's why the allow works alongside the deny-all.
+- **Classic trap:** if you also deny **Egress**, pods can't reach DNS (port 53 on kube-dns in `kube-system`), and every name lookup fails. Many exam tasks hinge on remembering to allow it.
+- **The docs page** for Network Policies has a "Default policies" section with these deny-all YAMLs, ready to copy.
+
+**6. Clean up**
+```bash
+k delete ns lab
+```
+
+---
+
+### Drill 4: Cordon, drain, uncordon
+
+**Goal:** empty a node safely for maintenance, then put it back. This is step 1 of every node upgrade, including the CKA's `kubeadm upgrade` tasks.
+
+**1. Something to move**
+```bash
+k create deploy web --image=nginx --replicas=6
+k get pods -o wide                  # spread over the 3 nodes
+```
+
+**2. Cordon: no new pods**
+```bash
+k cordon pi-node3
+k get nodes                         # pi-node3: Ready,SchedulingDisabled
+```
+Pods already on the node keep running. Cordon only stops new ones from landing there.
+
+**3. Drain: evict what's there**
+```bash
+k drain pi-node3 --ignore-daemonsets --delete-emptydir-data
+```
+- `--ignore-daemonsets`: DaemonSet pods run on every node and can't move, so drain needs permission to skip them.
+- `--delete-emptydir-data`: an `emptyDir` volume dies with its pod, so drain needs you to accept that.
+- **An error about a pod "not managed by a controller"** means a bare pod that would be gone for good. `--force` deletes it anyway; look at what it is first.
+- **If drain hangs on "would violate the pod's disruption budget"**, a PodDisruptionBudget is protecting that app.
+
+```bash
+k get pods -o wide                          # no web pods on pi-node3
+k get pods -A -o wide | grep pi-node3       # only DaemonSet pods remain
+```
+
+**4. Uncordon**
+```bash
+k uncordon pi-node3
+k get pods -o wide                  # nothing moved back (your Week 0 lesson)
+k rollout restart deploy web        # re-spread
+```
+
+**5. Clean up**
+```bash
+k delete deploy web
+```
+
+---
+
+### Drill 5: Getting exactly the output you're asked for
+
+**Goal:** pull specific fields out of `kubectl`. Exam tasks often say "write X to a file".
+
+**1. Sort**
+```bash
+k get pods -A --sort-by=.metadata.creationTimestamp
+```
+
+**2. Find a field's path**
+```bash
+k get pods -n kube-system -l k8s-app=kube-dns -o yaml | less
+```
+The path is every heading above the field, joined with dots: `.metadata.name`, `.spec.nodeName`, `.status.podIP`. Press `q` to leave `less`. `k explain pod.spec` describes the fields too.
+
+**3. Custom columns**
+```bash
+k get pods -A -o custom-columns=NAME:.metadata.name,NS:.metadata.namespace,NODE:.spec.nodeName,IP:.status.podIP
+```
+
+**4. jsonpath**
+```bash
+k get nodes -o jsonpath='{.items[*].metadata.name}{"\n"}'
+k get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.nodeInfo.kubeletVersion}{"\n"}{end}'
+```
+- `.items[*]` means every object in the list.
+- `{range ...}{end}` loops, printing one line per object.
+
+**5. Exam style: write the answer to a file**
+```bash
+k get nodes -o jsonpath='{.items[*].metadata.name}' > ~/drills/node-names.txt
+cat ~/drills/node-names.txt
+```
+The kubectl Quick Reference page has a jsonpath section to copy from.
+
+---
+
+### When all five are done
+
+```bash
+k config set-context --current --namespace=default
+k delete ns drills
+```
+If you're leaving drills 4-5 for later, keep the namespace.
+
+Add a line to `LEARNING.md`: which drills you did and what confused you. Confusion is the useful part to write down.
+
+**Done when:** each drill has been done guided once and from memory once (any speed), and you can say in one sentence each what these do:
+- a Service selector
+- requests vs limits
+- a default-deny policy
+- `drain`
 
 ---
 
@@ -208,7 +540,7 @@ Then write the Week 1 entry in `LEARNING.md`:
 
 ## Week 1 checklist
 
-- [ ] Mon: five kubectl drills, times logged
+- [ ] Mon: drills 1-5 guided, then once each from memory (4-5 can spill into Friday)
 - [ ] Tue: state storage account with versioning, keyless access
 - [ ] Wed: OIDC app, two federated credentials, six repo variables
 - [ ] Thu: budget applied; green plan on PR; green apply on main

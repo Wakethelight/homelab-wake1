@@ -6,7 +6,7 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 
 | Day | Focus |
 |---|---|
-| Mon | **Kubernetes on the Pi cluster.** Exam-style: bash on `pi-node1`, timed. |
+| Mon | **Kubernetes on the Pi cluster**, in bash on `pi-node1`. Weeks 1-3: guided walkthroughs. From Week 4: timed replays first, then new material. |
 | Tue | **Azure networking / foundation** |
 | Wed | **Policy and security** |
 | Thu | **Dev + IaC:** Python, Terraform, pipelines, Helm |
