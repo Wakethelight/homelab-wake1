@@ -235,15 +235,7 @@ sudo k3s kubectl get nodes
 
 Three nodes `Ready`, roles including `control-plane` and `etcd`.
 
-### 15. kubectl from your PC
-
-```powershell
-.\scripts\Get-PiKubeconfig.ps1 -User <user>
-$env:KUBECONFIG = "$HOME\.kube\pi-lab.yaml"
-kubectl get nodes -o wide
-```
-
-### 16. Exam-style shell on `pi-node1`
+### 15. Exam-style shell on `pi-node1`
 
 The CKA is a Linux terminal, so practice in bash on the node, not PowerShell. On `pi-node1`:
 
@@ -261,6 +253,17 @@ EOF
 source ~/.bashrc
 k get nodes
 ```
+
+
+### 16. kubectl from your PC
+
+```powershell
+.\scripts\Get-PiKubeconfig.ps1 -User wake
+$env:KUBECONFIG = "$HOME\.kube\pi-lab.yaml"
+kubectl get nodes -o wide
+```
+
+
 
 ### 17. Smoke test and HA drill
 
