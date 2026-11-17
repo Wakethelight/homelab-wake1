@@ -548,8 +548,8 @@ Then write the Week 1 entry in `LEARNING.md`:
 
 ## Week 1 checklist
 
-- [ ] Mon: drills 1-5 guided, then once each from memory (4-5 can spill into Friday)
-- [ ] Tue: state storage account with versioning, keyless access
-- [ ] Wed: OIDC app, two federated credentials, six repo variables
-- [ ] Thu: budget applied; green plan on PR; green apply on main
-- [ ] Fri: hub-spoke verified; lab env destroyed; LEARNING.md entry
+- [x ] Mon: drills 1-5 guided, then once each from memory (4-5 can spill into Friday)
+- [x ] Tue: state storage account with versioning, keyless access
+- [x ] Wed: OIDC app, two federated credentials, six repo variables
+- [ x] Thu: budget applied; green plan on PR; green apply on main
+- [x ] Fri: hub-spoke verified; lab env destroyed; LEARNING.md entry
