@@ -190,11 +190,19 @@ k -n lab get pods,svc
 ```
 
 **2. Baseline: everything is allowed**
+
+Start two test pods that stay running, so the policy controller has time to register them, and you can rerun tests with `exec`:
 ```bash
-k -n lab run client --rm -it --image=busybox --restart=Never --labels=app=client -- wget -qO- -T2 web
-k -n lab run other  --rm -it --image=busybox --restart=Never --labels=app=other  -- wget -qO- -T2 web
+k -n lab run client --image=busybox --labels=app=client -- sleep 3600
+k -n lab run other  --image=busybox --labels=app=other  -- sleep 3600
+k -n lab wait --for=condition=Ready pod/client pod/other
+
+k -n lab exec client -- wget -qO- -T2 web
+k -n lab exec other  -- wget -qO- -T2 web
 ```
 Both print HTML. `-T2` means give up after 2 seconds.
+
+**Why not `run --rm`?** A throwaway pod runs `wget` within a second of starting, which can be before the policy controller knows the pod exists. In the allow test, the "allowed" client then gets rejected anyway.
 
 **3. Default deny for incoming traffic**
 
@@ -216,7 +224,7 @@ spec:
 ```bash
 k apply -f deny.yaml
 ```
-Re-run both tests from step 2. Both should now fail with `download timed out`.
+Re-run both `exec` tests from step 2. Both should now fail. On K3s you may see `Connection refused` rather than `download timed out`; either means blocked.
 
 **4. Allow only the client**
 
@@ -246,7 +254,7 @@ spec:
 k apply -f allow.yaml
 k -n lab describe netpol            # the rules in plain English
 ```
-Re-run the tests. `client` gets HTML, and `other` times out.
+Re-run the `exec` tests. `client` gets HTML, and `other` is blocked.
 
 **5. How it works**
 - **Policies only add permissions.** Once any policy selects a pod, that pod's traffic in that direction is denied unless some policy allows it. That's why the allow works alongside the deny-all.

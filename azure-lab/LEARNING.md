@@ -24,12 +24,26 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 ```
 
 ## Week 0 (Nov 13-15 2026): Pi lab
-- Shipped: deployed the pi lab, fully up now. performed smoke screen. Took a little to complete, but as expected
-- Broke (and how I found it):
-- Learned: to be honest, not much learned here, was mostly imaging the pi's. I did learn what is required to paste into the keys when doing the imager to correctly do the public key. 
-- Spread rules count down nodes unless nodeTaintsPolicy: Honor is set.
-- Pods on an unreachable node stay Terminating until it returns. You can force-delete with --force --grace-period 0, the $now alias on the node, but only when you’re sure the node is really gone.
-- Kubernetes doesn’t rebalance on its own.
+- **Shipped:** deployed the pi lab, fully up now. performed smoke screen. Took a little to complete, but as expected
+- **Broke (and how I found it):** the initial ssh key for the pi imager wasnt working. I figured it was something with the key. when I did a check in the authorized kkeys on the pi-gw, I noticed there was no key there. So I was screwing up something on the initial pi imager for the ssh key.
+- **Learned:** it is required to paste into the keys when doing the PI imager to correctly do the public key. 
+  - Spread rules count down nodes unless nodeTaintsPolicy: Honor is set.
+  - Pods on an unreachable node stay Terminating until it returns. You can force-delete with --force --grace-period 0, the $now alias on the node, but only when you’re sure the node is really gone.
+  - Kubernetes doesn’t rebalance on its own.
+- **Commands I looked up twice:** n/a atm. 
+- **Next week:** Azure foundation (see docs/week-01.md)
 
-- Commands I looked up twice: n/a atm. 
-- Next week: Azure foundation (see docs/week-01.md)
+
+## Week 1 (Nov 16 2026): Azure Foundation
+- **Shipped:** drills 1-3 guided, state storage account $sa  = "stlabtfstate19140" 
+- **Broke:** pi-node2 dropped offline at 19:40, SSD likely browned out
+  - Found it with `k describe node pi-node2` → `Kubelet stopped posting node status`
+  - pi-node2 was still down after initial restart. restarted again and its up
+  - one thing to note is ive been having a lot of trouble navigating vi whe on the pi nodes. whenever I press an arrow key to move around when in insert mode, it adds characters. theres also been some other issues. So I have been trying to learn nano instead as the behavior seems slightly more consistent
+- **Learned:** 
+  - a pending pod's answer is in the Events at the bottom of `describe`
+- **Commands I looked up twice:**
+  ```bash
+  k get endpointslices -l kubernetes.io/service-name=web
+  ```
+- Next week:

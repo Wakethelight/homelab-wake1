@@ -76,3 +76,8 @@ Add to this list as you go.
 - Kubernetes doesn't rebalance running pods. `k rollout restart deploy <name>` re-spreads them.
 - On K3s, `kubectl` reads the root-only `/etc/rancher/k3s/k3s.yaml` unless `KUBECONFIG` is set.
 - `ssh host 'sudo ...'` needs `ssh -t` so sudo can ask for the password.
+- K3s's built-in `kubectl` prints `config.yaml: permission denied` warnings. The upstream `kubectl` in `~/.local/bin` doesn't.
+- Quantities have no space: `128Mi`, not `128 Mi`. For memory, `m` means milli, so use `Mi`/`Gi`.
+- Test NetworkPolicies from long-lived pods with `k exec`. A `run --rm` pod can fire before the policy controller knows it, and gets wrongly rejected.
+- On K3s, traffic blocked by a NetworkPolicy can show `Connection refused`, not only a timeout.
+- A pod pinned to a down node (by `nodeSelector`) stays `Pending`. Check `k get nodes` before blaming the YAML.
