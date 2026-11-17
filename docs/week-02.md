@@ -1,9 +1,11 @@
 # Week 2: Azure Policy as Code (and making the lab manual-only)
 
-**Plan slot:** Week 2 of 14 (Nov 2026 to Feb 2027)
-**Budget:** about 6 sessions of roughly 1 hour. Day 1 is the longest.
-**Shells:** Windows PowerShell 5.1 for almost everything. The Pis only appear in an optional health check.
-**Repo:** `Wakethelight/homelab-wake1` (private)
+**Plan slot:** Week 2 of 14 (ROADMAP: starts Mon Nov 23, Thanksgiving week, "go light")
+**Budget:** Mon 30-45 min (Kubernetes), then roughly 1 hour on each other weekday. Minimum viable day is still 15 minutes.
+**Shells:** bash on `pi-node1` for the Kubernetes session. Windows PowerShell 5.1 for everything else.
+**Repo:** `Wakethelight/homelab-wake1`
+
+You're starting early, so keep the **order**, not the weekdays. Everything marked **core** is the week. Everything marked **overflow** is allowed to slide into next week without guilt.
 
 ---
 
@@ -11,17 +13,17 @@
 
 By the end of this week you will have:
 
+- **A Kubernetes session behind you (Part K).** Generate YAML instead of copying it, namespaces (create vs use), and jsonpath reps. This becomes a standing Monday slot every week (see `ROADMAP.md`).
 - **CI fixed.** Merging to `main` applies **guardrails only**. The `lab` env (hub-spoke + test VM) only applies or destroys when you press a **Run workflow** button (`workflow_dispatch`). The VM can no longer bill you by accident.
 - **The VM SSH key wired into CI** as a repo variable, so the lab plan stops failing on `admin_ssh_public_key`.
 - **Azure Policy managed in Terraform** in `terraform/envs/guardrails`:
   - a built-in policy assigned (Allowed locations)
-  - one **custom** policy definition written as JSON (storage accounts must not allow public blob access)
+  - one **custom** definition written as JSON (deny public network access on storage accounts, as in the ROADMAP)
   - an **initiative** (policy set) bundling three policies, assigned once
   - a staged rollout: **audit first, then enforce**
   - deny tests that prove it works
-  - an **exemption** with an expiry date
-- **A weekly compliance report** workflow you write yourself.
-- **`lab/hub-spoke` finally merged**, safely, and tested against your own policies.
+  - an **exemption with an expiry** for the one resource that must stay public: your Terraform state account
+- **Overflow:** a weekly compliance report workflow you write yourself, `lab/hub-spoke` merged and tested against your own policies, and Part F (the ROADMAP's DeployIfNotExists + remediation and the NIST SP 800-53 Rev. 5 audit).
 
 How the Policy pieces fit together:
 
@@ -41,31 +43,33 @@ Repo changes by end of week:
 
 ```text
 .github/workflows/
-  terraform.yml                  # edited: lab no longer applied on merge
+  terraform.yml                  # edited: apply job no longer includes lab
   terraform-lab-dispatch.yml     # NEW: manual plan/apply/destroy for lab
-  policy-compliance.yml          # NEW: weekly compliance report
+  policy-compliance.yml          # NEW (overflow): weekly compliance report
 terraform/
   policies/definitions/
-    storage-no-public-blob.rules.json        # NEW
-    storage-no-public-blob.parameters.json   # NEW
+    storage-no-public-network.rules.json        # NEW
+    storage-no-public-network.parameters.json   # NEW
   envs/guardrails/
     policy-variables.tf          # NEW
     policy-definitions.tf        # NEW
     policy-assignments.tf        # NEW
+    policy-exemptions.tf         # NEW
 docs/week-02.md                  # this file
 ```
 
-### Day plan
+### Plan
 
-| Day | Focus | Parts |
-|---|---|---|
-| 1 | CI split, RBAC for policy, SSH key variable | A |
-| 2 | Policy concepts, CLI exploration, first assignment (audit mode) | B, C1 |
-| 3 | Read compliance results, write the custom definition | C2, C3 |
-| 4 | Initiative + baseline assignment (still audit mode) | C4 |
-| 5 | Flip to enforce, deny tests, exemption | D |
-| 6 | Compliance workflow, land `lab/hub-spoke`, test, destroy | E |
-| 7 | Notes and catch-up | F |
+| Slot | Time | What | Parts |
+|---|---|---|---|
+| Mon | 30-45 min | **Kubernetes session** on the Pi cluster | K |
+| Tue (foundation) | 60 min | CI split, RBAC for policy, SSH key variable | A |
+| Wed (policy) | 60 min | Policy concepts, CLI exploration, first assignment in audit mode, read compliance | B, C1, C2 |
+| Thu (dev + IaC) | 60 min | Custom definition, initiative, baseline assignment (audit mode) | C3, C4 |
+| Fri (integration) | 60 min | Flip to enforce, deny tests, exemption, 15-minute review in `LEARNING.md` | D |
+| Overflow | 1-2 hours | Compliance workflow, land `lab/hub-spoke`, then Part F | E, F |
+
+Part G is the wrap-up checklist and notes template.
 
 ### The habit this week is built around
 
@@ -116,27 +120,227 @@ git status
 
 **You should see:** `Your branch is up to date with 'origin/main'` and `nothing to commit, working tree clean`.
 
-### Step 1.4 (optional, 2 min): Pi health check
+### Step 1.4: Pi health
 
-You're still watching pi-node2. Use whatever host names are in your `~/.ssh/config`:
-
-```powershell
-foreach ($n in "pi-node1","pi-node2","pi-node3") { $n; ssh $n "vcgencmd get_throttled" }
-```
-
-Then on pi-node1:
-
-```bash
-k get nodes
-```
-
-**You should see:** `throttled=0x0` for each node, and 3 nodes `Ready`.
-
-**If not:** `0x50005` (or anything non-zero) means under-voltage or throttling. Per your Week 1 notes, photograph the HDMI console before rebooting and swap the cable or port.
+The Kubernetes session (Part K) starts with a health check. Skip it here.
 
 ---
 
-# Part A: Make the lab manual-only (Day 1)
+# Part K: Kubernetes session (Mon, 30-45 min, guided)
+
+**Goal:** stay sharp on `kubectl`, and fix the three things you flagged in Week 1: getting YAML without hunting through the docs, create-vs-use for namespaces, and jsonpath.
+
+**How this works:** do each drill guided once now. Next Monday, start with 10 minutes redoing them from memory (no timer until Week 4). Keep [k8s-reference.md](../k8s-reference.md) open in a tab.
+
+**Time:** warm-up 5, Drill 6 (5), Drill 7 (20), Drill 8 (10). If you're short on time, do the warm-up and Drill 7 steps 1-3 only. That is a complete 30-minute session.
+
+## Warm-up (5 min)
+
+```bash
+ssh pi-node1
+```
+
+On the node:
+
+```bash
+bash ~/pi/scripts/health.sh | grep -A1 -E 'root device|power'
+k get nodes
+k get pods -A | grep -v -E 'Running|Completed'
+k get events -A --sort-by=.lastTimestamp | tail -5
+```
+
+**You should see:**
+- A root device on `/dev/sda*` and `throttled=0x0`. Anything else on pi-node2 means: photograph the HDMI console before rebooting.
+- 3 nodes `Ready`.
+- The `grep -v` prints **only the header line**. Any other row is a pod that isn't healthy; run `k describe pod <name>` and read the Events at the bottom first.
+- A few recent events, nothing alarming.
+
+**Why:** this is the 60-second routine to run before any drill: nodes, pods, events.
+
+## Drill 6: Namespaces, create vs use (5 min)
+
+**Goal:** never mix these up again.
+
+| I want to... | Command |
+|---|---|
+| **Create** a namespace | `k create ns w2` |
+| **Use** a namespace as my default for every command | `k config set-context --current --namespace=w2` |
+| Visit a namespace for **one** command | `k get pods -n w2` |
+| Look at **all** namespaces | `k get pods -A` |
+| See which one I'm standing in | `k config view --minify \| grep namespace` |
+
+**Do it:**
+
+```bash
+k create ns w2
+k create deploy probe --image=nginx -n w2     # created IN w2, without switching
+k get deploy                                  # "No resources found": you're still in your old default
+k get deploy -n w2                            # shows probe
+k config set-context --current --namespace=w2
+k get deploy                                  # now shows probe, no -n needed
+k config view --minify | grep namespace       # namespace: w2
+k delete deploy probe
+```
+
+**Why:** `create ns` builds the room. `set-context` changes which room you stand in. `-n` is a one-off visit. On the exam, read the task's namespace, switch to it first, and your commands land in the right place. You stay in `w2` for the rest of the session.
+
+## Drill 7: Generate YAML, don't copy it (20 min)
+
+**Goal:** make `kubectl` write the YAML, so the docs are only needed for the few kinds it can't generate.
+
+### What to generate vs what to copy
+
+| Generate with `k ... $do` | Copy from the docs |
+|---|---|
+| Deployment, Pod (`k run`), Job, CronJob | NetworkPolicy |
+| ConfigMap, Secret, ServiceAccount | PersistentVolume / PVC / StorageClass |
+| Service (`k expose`), Ingress (`k create ingress`) | Probes, affinity, topology spread (fragments to paste in) |
+| Role, RoleBinding, ClusterRole(Binding) | |
+| Namespace, ResourceQuota, PodDisruptionBudget | |
+
+If `kubectl` can generate it, generate it. If it can't, use the exact page from the "Pages to bookmark" table in `k8s-reference.md`. When unsure, `k create -h` lists everything it can generate.
+
+### Steps
+
+**1. Generate a Deployment, then add a field you don't remember**
+
+```bash
+mkdir -p ~/drills && cd ~/drills
+k create deploy api --image=nginx --replicas=2 $do > api.yaml
+k explain deploy.spec.template.spec.containers.resources
+```
+
+`k explain` shows the field and its sub-fields, offline. You'll see `limits` and `requests`. Now open `nano api.yaml`. The generated container already has a line `resources: {}` (an empty placeholder). **Replace that line** with the block below; a second `resources:` key would be a duplicate:
+
+```yaml
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 128Mi
+```
+
+It sits at the same level as `name:` and `image:`, so keep the 8-space indent. Apply and check:
+
+```bash
+k apply -f api.yaml
+k get deploy api                         # READY 2/2
+k get deploy api -o jsonpath='{.spec.template.spec.containers[0].resources}'; echo
+```
+
+**You should see:** the requests and limits you just typed. Remember units have no space: `128Mi`, not `128 Mi`.
+
+**2. Job and CronJob**
+
+```bash
+k create job hello --image=busybox $do -- echo hi > job.yaml
+k apply -f job.yaml
+k logs job/hello                         # hi
+k create cronjob tick --image=busybox --schedule="*/5 * * * *" $do -- date > cron.yaml
+cat cron.yaml                            # read it; find "schedule:"
+k apply -f cron.yaml
+k get cronjob
+```
+
+**You should see:** `hi`, and a CronJob with SCHEDULE `*/5 * * * *`. Everything after `--` is the container's command.
+
+**3. ConfigMap and Secret, wired in without editing YAML**
+
+```bash
+k create cm app-config --from-literal=MODE=lab
+k create secret generic app-secret --from-literal=TOKEN=abc123
+k set env deploy/api --from=configmap/app-config
+k rollout status deploy/api
+k exec deploy/api -- printenv MODE       # lab
+k get secret app-secret -o jsonpath='{.data.TOKEN}' | base64 -d; echo
+```
+
+**You should see:** `lab`, then `abc123`. **Why the last line matters:** a Secret is base64, not encryption. Anyone who can `get` it can read it, which is why RBAC on Secrets matters.
+
+**4. Roll out, then roll back**
+
+```bash
+k set image deploy/api nginx=nginx:alpine
+k rollout status deploy/api
+k rollout history deploy/api
+k rollout undo deploy/api
+k get deploy api -o jsonpath='{.spec.template.spec.containers[0].image}'; echo
+```
+
+**You should see:** the history with 2+ revisions, and after `undo` the image back to `nginx`. (`nginx=` is the **container name**, which `create deploy` sets to the image name.)
+
+**5. Practice the docs lookup (the part you said is hard)**
+
+Without looking at your Week 1 files, open the Network Policies page from `k8s-reference.md`, find **Default policies**, and copy the deny-all YAML. Then find, in the same way, the PersistentVolume example on the "Configure a Pod to use a PV" page. There is no timer. The goal is to learn where the page lives and what the right heading is called.
+
+**6. Clean up your objects**
+
+```bash
+k delete deploy api
+k delete job hello
+k delete cronjob tick
+k delete cm app-config
+k delete secret app-secret
+```
+
+## Drill 8: jsonpath and custom-columns reps (10 min)
+
+You skipped the jsonpath step in Week 1. Here are three short reps, from easy to harder.
+
+**Rep 1: node names and kubelet versions, one per line**
+
+```bash
+k get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.nodeInfo.kubeletVersion}{"\n"}{end}'
+```
+
+**You should see:** three lines, like `pi-node1	v1.xx.x+k3s1` (your version string).
+
+**Rep 2: pod and node, in a table (custom-columns)**
+
+```bash
+k get pods -A -o custom-columns=POD:.metadata.name,NODE:.spec.nodeName
+```
+
+**You should see:** a two-column table. `custom-columns` uses the same dotted paths as jsonpath, without braces, which makes it the easiest place to start.
+
+**Rep 3: every unique image running in the cluster**
+
+```bash
+k get pods -A -o jsonpath='{.items[*].spec.containers[*].image}' | tr ' ' '\n' | sort -u
+```
+
+**You should see:** a short list of image names (coredns, traefik, metrics-server, local-path-provisioner, and so on).
+
+**Exam style: write the answer to a file**
+
+```bash
+k get nodes -o jsonpath='{.items[*].metadata.name}' > ~/drills/node-names.txt
+cat ~/drills/node-names.txt
+```
+
+### A recipe so you never memorise jsonpath
+
+1. `k get <thing> -o yaml | less`, and find the field you want.
+2. The path is every heading above it, joined by dots: `.spec.nodeName`.
+3. For a list of objects, start with `{.items[*]...}`. For one object, drop `.items[*]`.
+4. Need one line per object? Wrap it in `{range .items[*]}...{"\n"}{end}`.
+5. Stuck or in a hurry? Use `custom-columns` with the same dotted paths.
+
+The kubectl Quick Reference page has a jsonpath section you can copy from during the exam.
+
+## Clean up and log it
+
+```bash
+k config set-context --current --namespace=default
+k delete ns w2
+```
+
+Add two lines to `LEARNING.md`: what you did, and what confused you. **Done when** you can say, without looking, the difference between `create ns`, `set-context --namespace`, and `-n`, and you've produced one jsonpath answer from scratch using the recipe.
+
+---
+
+# Part A: Make the lab manual-only (Tue, core)
 
 **Goal:** `lab` never applies on merge, and the CI identity is allowed to manage policy.
 
@@ -148,53 +352,43 @@ git switch -c ci/lab-dispatch-only
 
 **Why:** `-c` creates the branch and switches to it in one command. All work happens on a branch; `main` only changes through a PR.
 
-## Step A.2: Read your current workflow (don't skip this)
+## Step A.2: What your current workflow does
 
-I haven't seen your `terraform.yml`, so look at what's actually there before changing it. Find the five things you need:
+I've read your `terraform.yml`. This is what matters for the change:
 
-```powershell
-Select-String -Path .github\workflows\terraform.yml -Pattern 'lab|guardrails|ARM_|vars\.|init|apply|working-directory|setup-terraform'
-```
-
-**You should see:** a list of matching lines with line numbers. Write down these five answers:
-
-| Question | Where to look in the output |
+| Part of `terraform.yml` | What it does today |
 |---|---|
-| Are `lab` and `guardrails` in a **matrix** or in **separate jobs**? | lines with `matrix` or `env:` lists, or two job names |
-| What are your Azure variable names? | `vars.AZURE_CLIENT_ID`-style lines (yours may differ) |
-| What does `terraform init` look like? | the `init` line (does it have `-backend-config=backend.hcl`?) |
-| Which Terraform version is pinned? | `setup-terraform` and `terraform_version` |
-| Which condition gates the apply? | an `if:` near `apply`, probably `github.ref == 'refs/heads/main'` |
+| `on:` | Runs on pull requests and on pushes to `main`, only when `terraform/**` or the workflow file changes |
+| `env:` | OIDC login (`ARM_USE_OIDC`, `ARM_USE_AZUREAD`) and your `AZURE_*` repo variables, plus `TF_VAR_subscription_id` and `TF_VAR_budget_alert_emails` |
+| job `plan` | A matrix over `[guardrails, lab]`: fmt, init, validate, plan. Runs on PRs **and** on pushes |
+| job `apply` | `needs: plan`, only when it is a push to `main`. **Its own matrix is also `[guardrails, lab]`, which is why a merge applies the lab** |
+| `init` step | Passes four `-backend-config=` flags built from your `TFSTATE_RG` and `TFSTATE_STORAGE_ACCOUNT` variables, and `key=<env>/terraform.tfstate`. There is no `backend.hcl` in CI |
 
-Also check whether `backend.hcl` is committed or generated in CI:
-
-```powershell
-git ls-files terraform/envs/lab terraform/envs/guardrails
-```
-
-**You should see:** `backend.hcl` listed if it's committed. If it isn't listed, your workflow must create it, so copy that approach into the new workflow in Step A.5.
+So the fix is small: **one line** in the `apply` job, plus one new workflow for the manual button.
 
 ### Workflow anatomy (the part you said you want to get better at)
 
 A workflow file is a tree. Every file you write this week uses the same few keys:
 
-| Key | What it does | Example |
+| Key | What it does | Example from your file |
 |---|---|---|
 | `on:` | **When** it runs | `pull_request`, `push`, `workflow_dispatch`, `schedule` |
 | `permissions:` | What the job's GitHub token may do | `id-token: write` is required for Azure OIDC |
-| `env:` | Environment variables for every step below it | `ARM_USE_OIDC: "true"` |
-| `jobs:` | A map of jobs, each on its own fresh runner (`runs-on:`) | `lab:` |
+| `env:` | Environment variables for everything below it | `ARM_USE_OIDC: "true"` |
+| `jobs:` | A map of jobs, each on its own fresh runner (`runs-on:`) | `plan:` and `apply:` |
+| `strategy.matrix` | Run the same job once per value | `env: [guardrails, lab]` |
+| `needs:` | Wait for another job first | `needs: plan` |
 | `steps:` | The list of things a job does, in order | each item starts with `- ` |
 | `uses:` | Run a packaged action | `actions/checkout@v4` |
 | `run:` | Run shell commands | `terraform plan` |
-| `if:` | Skip this step unless true | `github.ref == 'refs/heads/main'` |
-| `with:` | Inputs to a `uses:` action | `terraform_version: "~> 1.9"` |
+| `if:` | Skip unless true | `github.event_name == 'push'` |
 
 Syntax rules that bite:
 
 - **Indentation is the structure.** Use 2 spaces, never tabs.
 - `- name:` starts a new list item. Keys inside the item line up under `name`, not under the dash.
 - A value starting with `${{` or containing `: ` should be quoted.
+- `run: >` is a **folded** block: the lines join into one command. That is how your `init` step stays readable.
 
 ## Step A.3: Give the CI identity permission to manage policy
 
@@ -254,7 +448,7 @@ gh variable list --repo Wakethelight/homelab-wake1
 
 ## Step A.6: Create the manual lab workflow
 
-Create `.github/workflows/terraform-lab-dispatch.yml`:
+Create `.github/workflows/terraform-lab-dispatch.yml`. It reuses your `terraform.yml` pieces exactly (same login variables, same `init` flags), with `key=lab/terraform.tfstate`:
 
 ```yaml
 name: terraform-lab-dispatch
@@ -283,11 +477,12 @@ concurrency:
 
 env:
   ARM_USE_OIDC: "true"
-  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}            # <- match your variable names (Step A.2)
+  ARM_USE_AZUREAD: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
   ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
   ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
   TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
-  TF_IN_AUTOMATION: "true"
 
 jobs:
   lab:
@@ -297,26 +492,28 @@ jobs:
         working-directory: terraform/envs/lab
     steps:
       - uses: actions/checkout@v4
-
       - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: "~> 1.9"                   # <- use the same pin as terraform.yml
 
-      - name: Init
-        run: terraform init -input=false -backend-config=backend.hcl   # <- copy your terraform.yml init line
+      - name: init
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=lab/terraform.tfstate"
 
-      - name: Validate
+      - name: validate
         run: terraform validate
 
-      - name: Plan
+      - name: plan
         if: inputs.action != 'destroy'
         run: terraform plan -input=false -out=tfplan
 
-      - name: Plan (destroy)
+      - name: plan (destroy)
         if: inputs.action == 'destroy'
         run: terraform plan -destroy -input=false -out=tfplan
 
-      - name: Apply the saved plan
+      - name: apply the saved plan
         if: inputs.action != 'plan' && github.ref == 'refs/heads/main'
         run: terraform apply -input=false tfplan
 ```
@@ -325,37 +522,45 @@ jobs:
 
 - `workflow_dispatch` with a `choice` input gives a dropdown on the **Run workflow** button. Nothing runs on push or PR, so merging can't touch the lab.
 - Apply and destroy are the same step. The only difference is whether the saved plan was made with `-destroy`. Applying a **saved plan** means you apply exactly what was planned.
-- `github.ref == 'refs/heads/main'` is a belt-and-braces guard. Your federated credentials only trust `main` and `pull_request`, so a run from another branch would fail at login anyway; this makes the intent explicit.
+- `github.ref == 'refs/heads/main'` is a guard. Your federated credentials only trust `main` and `pull_request`, so a run from another branch would fail at login anyway; this makes the intent explicit.
 - Do **not** add an `environment:` key to this job. It changes the OIDC subject to `...:environment:<name>`, which has no federated credential, and you'd get `AADSTS700213` again.
-- `TF_VAR_admin_ssh_public_key` is how Terraform reads variables from the environment: `TF_VAR_` plus the variable name.
+- `TF_VAR_admin_ssh_public_key` is how Terraform reads variables from the environment: `TF_VAR_` plus the variable name. Terraform ignores it until a variable with that name exists (it won't exist on `main` until `lab/hub-spoke` is merged).
 
 ## Step A.7: Stop `terraform.yml` from applying `lab`
 
-Open `.github\workflows\terraform.yml` and find the apply step or job (from Step A.2). The PR checks stay exactly as they are (fmt, validate, tflint, checkov, plan for both envs). Only the **apply on push to main** changes. Pick the shape that matches your file.
+Open `.github\workflows\terraform.yml` and make **two edits**.
 
-**Shape 1: one job with a matrix (`env: [guardrails, lab]`).** Add one condition to the apply step:
+**Edit 1: the `apply` job's matrix.** Find the second `matrix:` block (inside `apply:`) and remove `lab`:
 
 ```yaml
-      - name: Terraform apply
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.env == 'guardrails'
-        run: terraform apply -auto-approve -input=false
+  apply:
+    needs: plan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      max-parallel: 1
+      matrix:
+        env: [guardrails]          # was [guardrails, lab]
 ```
 
-Use whatever your matrix key is called. If it isn't `env`, change `matrix.env`.
+Leave the `plan` job's matrix as `[guardrails, lab]`. Pull requests and merges still **plan** the lab, which is what you want: you see what would change without changing it.
 
-**Shape 2: separate jobs.** Delete the lab apply job, or add `if: false` to it while you finish this PR.
-
-Also give the plan step the SSH key, so PR plans for the lab env stop failing. In the job-level `env:` block, add:
+**Edit 2: give the plan the SSH key.** In the top-level `env:` block, add one line under `TF_VAR_budget_alert_emails`:
 
 ```yaml
-      TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
+  TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
 ```
 
 It is harmless for `guardrails`: Terraform ignores `TF_VAR_` values for variables a config doesn't declare.
 
-Then, in this PR only, add `.github/workflows/**` to any `paths:` filter your `on:` block has, so changes to workflow files get checked.
+Also update the comment at the top of the file so it stays true:
 
-**Why:** the old design was "merge to main = apply everything". The new rule is "merge to main = apply guardrails; lab changes only when a human presses the button".
+```yaml
+#   pull request -> fmt check, init, validate, plan for each env
+#   push to main -> same, then apply for guardrails ONLY (lab is manual: terraform-lab-dispatch.yml)
+```
+
+**Why:** the old design was "merge to main = apply everything". The new rule is "merge to main = apply guardrails; the lab only changes when a human presses the button".
 
 ## Step A.8: Lint the workflow before GitHub sees it
 
@@ -420,13 +625,13 @@ gh run watch
 
 Choose the run `gh run watch` offers. You can also use **Actions → terraform-lab-dispatch → Run workflow** in the browser.
 
-**You should see:** Init, Validate and Plan succeed, and **"Apply the saved plan" shows as skipped** (grey). The lab env on `main` may plan "No changes", or show whatever it currently holds.
+**You should see:** init, validate and plan succeed, and **"apply the saved plan" shows as skipped** (grey). Because you destroyed the lab in Week 1, the plan on `main` should say `1 to add` (the `rg-lab-net` resource group), and you do **not** apply it.
 
-**Day 1 done when:** the dispatch plan run is green and `terraform.yml`'s lab apply is gone.
+**Tuesday is done when:** the dispatch plan run is green and `terraform.yml`'s lab apply is gone.
 
 ---
 
-# Part B: Azure Policy, the parts (Day 2, 20 min of reading + exploring)
+# Part B: Azure Policy, the parts (Wed, 20 min of reading + exploring)
 
 ## The model in one table
 
@@ -484,7 +689,7 @@ az policy definition show --name $id --query "{params:parameters, rule:policyRul
 - `params` has `listOfAllowedLocations` (type `Array`) and the effect.
 - `rule` has an `if` with `allOf` conditions on `location` (using `notIn`, and excluding `global`) and a `then` with `"effect": "deny"`.
 
-**Why:** you will write your own definition on Day 3. Reading three or four built-ins first shows you the shape: `if` → `field` + operator (`equals`, `notIn`, `exists`...) → `then.effect`. `field` names are either basics (`type`, `location`, `tags['x']`) or **aliases** (like `Microsoft.Storage/storageAccounts/allowBlobPublicAccess`).
+**Why:** you will write your own definition on Thursday. Reading three or four built-ins first shows you the shape: `if` → `field` + operator (`equals`, `notIn`, `exists`...) → `then.effect`. `field` names are either basics (`type`, `location`, `tags['x']`) or **aliases** (like `Microsoft.Storage/storageAccounts/publicNetworkAccess`).
 
 Browse the same thing on GitHub: the `Azure/azure-policy` repo, folder `built-in-policies/policyDefinitions`. Search it for a display name or GUID.
 
@@ -509,11 +714,11 @@ Get-ChildItem terraform -Recurse -Filter *.tf | Select-String -Pattern 'azurerm_
 
 ---
 
-# Part C: Build it in Terraform (Days 2 to 4)
+# Part C: Build it in Terraform (Wed and Thu, core)
 
 Pattern for every PR this week: **branch → edit → push → PR → read the plan → merge → watch apply → verify with `az`.** The guardrails apply is automatic on merge, so read the PR plan carefully.
 
-## C1: First assignment, audit mode (Day 2, about 40 min)
+## C1: First assignment, audit mode (Wed, about 40 min)
 
 ### Step C1.1: Branch
 
@@ -521,15 +726,9 @@ Pattern for every PR this week: **branch → edit → push → PR → read the p
 git switch -c policy/allowed-locations
 ```
 
-### Step C1.2: Check for an existing subscription data source
+### Step C1.2: The subscription data source already exists
 
-My code uses `data "azurerm_subscription" "current" {}`. Your budget code probably already declares it, and a duplicate breaks `terraform validate`.
-
-```powershell
-Select-String -Path terraform\envs\guardrails\*.tf -Pattern 'azurerm_subscription" "current"'
-```
-
-If it prints a match, **don't** add the data source again; the rest of my code reuses the existing one. If it prints nothing, add it (shown below).
+`terraform/envs/guardrails/main.tf` already declares `data "azurerm_subscription" "current" {}` for the budget. The new files reuse it, so **do not declare it again** (a duplicate breaks `terraform validate`).
 
 ### Step C1.3: Create `terraform/envs/guardrails/policy-variables.tf`
 
@@ -558,8 +757,7 @@ variable "policy_enforce" {
 ### Step C1.4: Create `terraform/envs/guardrails/policy-definitions.tf`
 
 ```hcl
-# Only add this if Step C1.2 found NO existing data source:
-# data "azurerm_subscription" "current" {}
+# data.azurerm_subscription.current is already declared in main.tf, so it is not repeated here.
 
 # Built-in definitions, looked up by display name so no GUIDs are hard-coded.
 data "azurerm_policy_definition_built_in" "allowed_locations" {
@@ -634,7 +832,7 @@ az policy assignment list --query "[].{name:name, enforce:enforcementMode}" -o t
 
 ---
 
-## C2: Read the compliance results (Day 3, first 20 min)
+## C2: Read the compliance results (Wed or Thu, 20 min)
 
 Evaluation isn't instant. Ask for a scan, then wait.
 
@@ -657,7 +855,9 @@ Portal view of the same data: **Policy → Compliance**.
 
 ---
 
-## C3: A custom definition written as JSON (Day 3)
+## C3: A custom definition written as JSON (Thu)
+
+This is the ROADMAP's custom definition: **deny public network access on storage accounts.**
 
 ### Step C3.1: Branch
 
@@ -670,16 +870,16 @@ git switch -c policy/custom-storage
 Custom rules reference **aliases**. Here is how to find one instead of guessing:
 
 ```powershell
-az provider show --namespace Microsoft.Storage --expand "resourceTypes/aliases" --query "resourceTypes[?resourceType=='storageAccounts'].aliases[].name" -o tsv | Select-String "allowBlobPublicAccess"
+az provider show --namespace Microsoft.Storage --expand "resourceTypes/aliases" --query "resourceTypes[?resourceType=='storageAccounts'].aliases[].name" -o tsv | Select-String "publicNetworkAccess"
 ```
 
-**You should see:** `Microsoft.Storage/storageAccounts/allowBlobPublicAccess`.
+**You should see:** `Microsoft.Storage/storageAccounts/publicNetworkAccess`.
 
 **Why:** the alias is the policy-world name for a resource property. This command is how you find the right one for any property.
 
 ### Step C3.3: Create the rule file
 
-Create `terraform/policies/definitions/storage-no-public-blob.rules.json`:
+Create `terraform/policies/definitions/storage-no-public-network.rules.json`:
 
 ```json
 {
@@ -690,16 +890,8 @@ Create `terraform/policies/definitions/storage-no-public-blob.rules.json`:
         "equals": "Microsoft.Storage/storageAccounts"
       },
       {
-        "anyOf": [
-          {
-            "field": "Microsoft.Storage/storageAccounts/allowBlobPublicAccess",
-            "exists": "false"
-          },
-          {
-            "field": "Microsoft.Storage/storageAccounts/allowBlobPublicAccess",
-            "equals": "true"
-          }
-        ]
+        "field": "Microsoft.Storage/storageAccounts/publicNetworkAccess",
+        "notEquals": "Disabled"
       }
     ]
   },
@@ -709,11 +901,11 @@ Create `terraform/policies/definitions/storage-no-public-blob.rules.json`:
 }
 ```
 
-**Reading it aloud:** *if* the resource is a storage account *and* (the public-access property is missing *or* is `true`), *then* apply whatever effect the parameter says.
+**Reading it aloud:** *if* the resource is a storage account *and* its public network access is anything other than `Disabled`, *then* apply whatever effect the parameter says.
 
 ### Step C3.4: Create the parameters file
 
-Create `terraform/policies/definitions/storage-no-public-blob.parameters.json`:
+Create `terraform/policies/definitions/storage-no-public-network.parameters.json`:
 
 ```json
 {
@@ -732,8 +924,8 @@ Create `terraform/policies/definitions/storage-no-public-blob.parameters.json`:
 Check both files are valid JSON before Terraform sees them:
 
 ```powershell
-Get-Content terraform\policies\definitions\storage-no-public-blob.rules.json -Raw | ConvertFrom-Json | Out-Null
-Get-Content terraform\policies\definitions\storage-no-public-blob.parameters.json -Raw | ConvertFrom-Json | Out-Null
+Get-Content terraform\policies\definitions\storage-no-public-network.rules.json -Raw | ConvertFrom-Json | Out-Null
+Get-Content terraform\policies\definitions\storage-no-public-network.parameters.json -Raw | ConvertFrom-Json | Out-Null
 ```
 
 **You should see:** no output. A parse error prints a message with a position.
@@ -743,16 +935,16 @@ Get-Content terraform\policies\definitions\storage-no-public-blob.parameters.jso
 Append:
 
 ```hcl
-resource "azurerm_policy_definition" "storage_no_public_blob" {
-  name         = "lab-storage-no-public-blob"
+resource "azurerm_policy_definition" "storage_no_public_network" {
+  name         = "lab-storage-no-public-network"
   policy_type  = "Custom"
   mode         = "Indexed"
-  display_name = "lab: Storage accounts must not allow public blob access"
-  description  = "Denies (or audits) storage accounts that allow anonymous blob access."
+  display_name = "lab: Storage accounts must disable public network access"
+  description  = "Denies (or audits) storage accounts that allow public network access."
   metadata     = jsonencode({ category = "Storage", version = "1.0.0" })
 
-  policy_rule = file("${path.module}/../../policies/definitions/storage-no-public-blob.rules.json")
-  parameters  = file("${path.module}/../../policies/definitions/storage-no-public-blob.parameters.json")
+  policy_rule = file("${path.module}/../../policies/definitions/storage-no-public-network.rules.json")
+  parameters  = file("${path.module}/../../policies/definitions/storage-no-public-network.parameters.json")
 }
 ```
 
@@ -762,18 +954,22 @@ resource "azurerm_policy_definition" "storage_no_public_blob" {
 - `file(...)` reads the JSON from disk. This is the "policy as code" part: rules are reviewable files in git, not blobs inside HCL.
 - `${path.module}/../../policies/...` walks from `terraform/envs/guardrails` up to `terraform/policies`.
 
-Format, commit, and hold the PR until you have also done C4 (it's all one logical change), or open it now and add C4 later. Your choice; the plan should show `1 to add` for this step alone.
+**Heads-up about your own state account.** `stlabtfstate...` has shared keys off and public blob access off (you built it carefully), but its **public network access is on**, and it has to stay on: GitHub-hosted runners reach it over the internet. So the audit will flag it, and once the rule is enforced, **any update to it (even a tag change) will be denied**. That is a legitimate exception, and it is exactly what Part D.3 (exemption) is for. Terraform doesn't manage that account, and reading and writing state blobs is data-plane traffic that policy never evaluates, so CI keeps working.
+
+This also sets up Week 3: a storage account **with a private endpoint** can set public network access to `Disabled` and satisfies this rule.
+
+Format, commit, and hold the PR until you have also done C4 (it's one logical change), or open it now and add C4 later. The plan for this step alone is `1 to add`.
 
 ---
 
-## C4: An initiative and the baseline assignment (Day 4)
+## C4: An initiative and the baseline assignment (Thu)
 
 An **initiative** bundles definitions so you assign, parameterise and report on them as one unit. We bundle three:
 
 | Reference ID | Definition | Source |
 |---|---|---|
 | `requireTagOnRg` | Require a tag on resource groups | built-in |
-| `storageNoPublicBlob` | lab: Storage accounts must not allow public blob access | your custom one |
+| `storageNoPublicNetwork` | lab: Storage accounts must disable public network access | your custom one |
 | `storageSecureTransfer` | Secure transfer to storage accounts should be enabled | built-in |
 
 ### Step C4.1: Check the built-in display names exist
@@ -782,7 +978,7 @@ An **initiative** bundles definitions so you assign, parameterise and report on 
 az policy definition list --query "[?displayName=='Require a tag on resource groups' || displayName=='Secure transfer to storage accounts should be enabled'].{name:name, display:displayName}" -o table
 ```
 
-**You should see:** both display names, one row each. If a name is missing or duplicated, search by a fragment (`--query "[?contains(displayName,'Require a tag')].displayName"`) and fix the exact text in the Terraform below. Microsoft occasionally renames built-ins.
+**You should see:** both display names, one row each. If one is missing, search by a fragment (`--query "[?contains(displayName,'Require a tag')].displayName"`) and fix the exact text in the Terraform below. Microsoft occasionally renames built-ins.
 
 ### Step C4.2: Add the built-in lookups to `policy-definitions.tf`
 
@@ -823,8 +1019,8 @@ resource "azurerm_policy_set_definition" "lab_baseline" {
   }
 
   policy_definition_reference {
-    reference_id         = "storageNoPublicBlob"
-    policy_definition_id = azurerm_policy_definition.storage_no_public_blob.id
+    reference_id         = "storageNoPublicNetwork"
+    policy_definition_id = azurerm_policy_definition.storage_no_public_network.id
   }
 
   policy_definition_reference {
@@ -858,7 +1054,7 @@ resource "azurerm_subscription_policy_assignment" "lab_baseline" {
   })
 
   non_compliance_message {
-    content = "Lab baseline: resource groups need a '${var.required_tag_name}' tag; storage accounts must block public blobs and require HTTPS."
+    content = "Lab baseline: resource groups need a '${var.required_tag_name}' tag; storage accounts must disable public network access and require HTTPS."
   }
 }
 ```
@@ -874,7 +1070,7 @@ gh pr create --fill
 gh pr checks --watch
 ```
 
-**You should see in the plan:** `Plan: 3 to add` (custom definition, initiative, assignment) if you do C3 and C4 in one PR.
+**You should see in the plan:** `Plan: 3 to add` (custom definition, initiative, assignment) if you do C3 and C4 in one PR. Your `policy-assignments.tf` and the earlier allowed-locations assignment are already merged.
 
 Merge and verify:
 
@@ -894,46 +1090,39 @@ Trigger a scan and wait 10 to 15 minutes, then list non-compliance as in C2:
 az policy state trigger-scan --no-wait
 ```
 
-**What you'll probably see:** `rg-lab-tfstate` non-compliant on `requireTagOnRg` if it has no tag. Possibly `stlabtfstate19140` non-compliant on `storageNoPublicBlob`. That second one is a real finding, not a bug: Terraform's `azurerm_storage_account` historically defaults `allow_nested_items_to_be_public` to `true`, and anything created with the CLI defaults may also be flagged.
+**What you should see:**
+
+- `rg-lab-tfstate` non-compliant on `requireTagOnRg`. You created it with `az group create` and no tags.
+- Your state storage account non-compliant on `storageNoPublicNetwork`. That's the expected, legitimate finding.
+- Your lab resource groups (`rg-lab-net`) **compliant**, because `main.tf` already tags them with `local.tags` (`project`, `env`, `owner`).
 
 ### Step C4.6: Fix what the audit found
 
-Tag the state resource group. This does not touch Terraform state or the backend.
+Tag the state resource group. This doesn't touch Terraform state or the backend:
 
 ```powershell
-az group update --name rg-lab-tfstate --set tags.project=lab
+az group update --name rg-lab-tfstate --set tags.project=azure-lab
 ```
 
-Look at the state storage account's current setting, and turn public blob access off:
+If you changed `required_tag_name` away from `project`, use your own tag name.
+
+**Do not** disable public network access on the state account. CI would lose its backend. Part D.3 documents that decision as an exemption with an expiry instead.
+
+Find tagging gaps in **your Terraform code** before enforce day:
 
 ```powershell
-az storage account show --name stlabtfstate19140 --resource-group rg-lab-tfstate --query allowBlobPublicAccess
-az storage account update --name stlabtfstate19140 --resource-group rg-lab-tfstate --allow-blob-public-access false
+Get-ChildItem terraform -Recurse -Filter *.tf | Select-String -Pattern 'azurerm_resource_group"'
 ```
 
-**Why this is safe:** your backend authenticates with Entra, not anonymous blob access, so nothing in the Terraform flow depends on public access.
-
-Use your own tag name if `required_tag_name` isn't `project`.
-
-Next, find tagging gaps in **your Terraform code**. These will be denied on enforce day:
-
-```powershell
-az group list --query "[?tags==null].name" -o tsv
-```
-
-For every resource group that Terraform creates (look in `envs/lab` and on the `lab/hub-spoke` branch), add:
+Every resource group Terraform creates needs `tags = local.tags` (or an equivalent). And for any future `azurerm_storage_account`, set:
 
 ```hcl
-  tags = {
-    project = "lab"
-  }
+  public_network_access_enabled = false
 ```
-
-Do that for any `azurerm_storage_account` too: set `allow_nested_items_to_be_public = false`.
 
 ---
 
-# Part D: Enforce, prove it, exempt (Day 5)
+# Part D: Enforce, prove it, exempt (Fri, core)
 
 ## Step D.1: Turn enforcement on
 
@@ -982,7 +1171,7 @@ Use a region that is **not** in your `allowed_locations` where I say `westeurope
 az group create --name rg-policy-test --location eastus --tags project=policy-test
 ```
 
-**You should see:** the group created. It has a tag and is in an allowed region.
+**You should see:** the group created. It has the tag and is in an allowed region.
 
 **Test 1: untagged resource group is denied**
 
@@ -996,23 +1185,23 @@ az group create --name rg-policy-untagged --location eastus
 
 ```powershell
 $name = "stpolicytest" + (Get-Random -Maximum 99999)
-az storage account create --name $name --resource-group rg-policy-test --location westeurope --sku Standard_LRS
+az storage account create --name $name --resource-group rg-policy-test --location westeurope --sku Standard_LRS --public-network-access Disabled
 ```
 
 **You should see:** `RequestDisallowedByPolicy` naming `lab-allowed-locations` and the message "Lab policy: create resources only in eastus, eastus2."
 
-**Test 3: public blob access is denied**
+**Test 3: public network access is denied**
 
 ```powershell
-az storage account create --name $name --resource-group rg-policy-test --location eastus --sku Standard_LRS --allow-blob-public-access true
+az storage account create --name $name --resource-group rg-policy-test --location eastus --sku Standard_LRS --public-network-access Enabled
 ```
 
-**You should see:** `RequestDisallowedByPolicy` naming your custom `lab-storage-no-public-blob`.
+**You should see:** `RequestDisallowedByPolicy` for the baseline assignment, naming your custom `lab-storage-no-public-network`.
 
 **Test 4: the compliant version succeeds (never skip the positive test)**
 
 ```powershell
-az storage account create --name $name --resource-group rg-policy-test --location eastus --sku Standard_LRS --allow-blob-public-access false
+az storage account create --name $name --resource-group rg-policy-test --location eastus --sku Standard_LRS --public-network-access Disabled
 ```
 
 **You should see:** the account created.
@@ -1027,70 +1216,84 @@ az group delete --name rg-policy-test --yes --no-wait
 
 **Why the positive test matters:** a policy that blocks everything also "passes" every deny test. Always prove the allowed path still works.
 
-## Step D.3: Make an exemption (and understand why they're debt)
+## Step D.3: Exempt the state account (and why exemptions are debt)
 
-Pretend you can't tag `rg-lab-tfstate` right now. First remove the tag so the exemption has something to do:
+Your state account has to stay publicly reachable for now, so it will fail `storageNoPublicNetwork` forever, and once enforcement is on, you couldn't even change its tags. This is what exemptions are for: **a recorded, justified exception that expires.**
 
-```powershell
-az group update --name rg-lab-tfstate --remove tags.project
-```
+### Step D.3.1: Pass the account's name in without hard-coding it
 
-Create `policy-exemptions.tf` in `terraform/envs/guardrails`:
+This repo is public, so keep the real storage account name out of the code. Your CI already has `TFSTATE_RG` and `TFSTATE_STORAGE_ACCOUNT` variables; reuse them.
+
+Add to `policy-variables.tf`:
 
 ```hcl
-data "azurerm_resource_group" "tfstate" {
-  name = "rg-lab-tfstate"
+variable "tfstate_resource_group" {
+  type        = string
+  description = "Resource group holding the Terraform state storage account."
 }
 
-resource "azurerm_resource_group_policy_exemption" "tfstate_tag" {
-  name                            = "tfstate-rg-tag-waiver"
-  resource_group_id               = data.azurerm_resource_group.tfstate.id
+variable "tfstate_storage_account" {
+  type        = string
+  description = "Name of the Terraform state storage account."
+}
+```
+
+Add two lines to the top-level `env:` block in `.github/workflows/terraform.yml`:
+
+```yaml
+  TF_VAR_tfstate_resource_group: ${{ vars.TFSTATE_RG }}
+  TF_VAR_tfstate_storage_account: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+```
+
+For local runs, add the same two values to your (git-ignored) `terraform/envs/guardrails/terraform.tfvars`.
+
+### Step D.3.2: Create `policy-exemptions.tf`
+
+```hcl
+data "azurerm_storage_account" "tfstate" {
+  name                = var.tfstate_storage_account
+  resource_group_name = var.tfstate_resource_group
+}
+
+resource "azurerm_resource_policy_exemption" "tfstate_public_network" {
+  name                            = "tfstate-public-network-waiver"
+  resource_id                     = data.azurerm_storage_account.tfstate.id
   policy_assignment_id            = azurerm_subscription_policy_assignment.lab_baseline.id
-  policy_definition_reference_ids = ["requireTagOnRg"]
+  policy_definition_reference_ids = ["storageNoPublicNetwork"]
   exemption_category              = "Waiver"
-  display_name                    = "State RG is bootstrapped by hand, not Terraform"
+  display_name                    = "State storage must stay reachable from GitHub-hosted runners"
+  description                     = "Revisit when CI can reach state privately (self-hosted runner or private endpoint)."
   expires_on                      = "2027-03-01T00:00:00Z"
 }
 ```
 
-Branch, PR, merge as before (`policy/exemption`). Then scan and look:
+Branch (`policy/exemption`), PR, merge as before. The guardrails plan should show `1 to add`.
+
+Scan, wait 10 to 15 minutes, and look:
 
 ```powershell
 az policy state trigger-scan --no-wait
-```
-
-Wait 10 to 15 minutes:
-
-```powershell
 az policy state list --filter "complianceState eq 'Exempt'" --query "[].{resource:resourceId, assignment:policyAssignmentName}" -o table
 ```
 
-**You should see:** `rg-lab-tfstate` listed as **Exempt** for the baseline assignment, not NonCompliant.
+**You should see:** the state storage account listed as **Exempt** for the baseline assignment, no longer NonCompliant.
 
 **Argument notes:**
 
-- `policy_definition_reference_ids` narrows the waiver to **one member** of the initiative (`requireTagOnRg`). The storage rules still apply to that group. Leave it out and the whole initiative is waived, which is almost never what you want.
+- `policy_definition_reference_ids` narrows the waiver to **one member** of the initiative. The tag and secure-transfer rules still apply to that account. Leave it out and the whole initiative is waived, which is almost never what you want.
 - `exemption_category`: `Waiver` = "we accept this risk". `Mitigated` = "the intent is met another way".
-- `expires_on`: when the exemption lapses. After that date the resource becomes non-compliant again. **An exemption without an expiry is a permanent hole nobody remembers.**
-
-**Now do the right thing and remove the debt.** Re-tag the group, then delete the exemption in a follow-up PR (`policy/remove-exemption`):
-
-```powershell
-az group update --name rg-lab-tfstate --set tags.project=lab
-```
-
-Delete `policy-exemptions.tf`, commit, push, PR, merge. The plan should say `1 to destroy`.
+- `expires_on`: when the exemption lapses. After that date the account shows as non-compliant again. **An exemption without an expiry is a permanent hole nobody remembers.** Put the date in your calendar.
 
 **Compare the two tools:**
 
 | Tool | Use when |
 |---|---|
 | `not_scopes` on the assignment | a whole scope should never be judged by this assignment |
-| exemption (`Waiver` / `Mitigated`) | a specific exception that should be recorded, justified and ideally expire |
+| exemption (`Waiver` / `Mitigated`) | a specific exception that should be recorded, justified and expire |
 
 ---
 
-# Part E: Reporting and landing the hub-spoke lab (Day 6)
+# Part E: Reporting and landing the hub-spoke lab (overflow)
 
 ## E1: A weekly compliance report workflow (you write this one)
 
@@ -1185,7 +1388,7 @@ git merge origin/main
 
 ### Step E2.2: Make the SSH variable un-foolable
 
-In `terraform/envs/lab/variables.tf`, find `admin_ssh_public_key` and replace it with:
+On this branch, `terraform/envs/lab/vm.tf` declares `admin_ssh_public_key`. Replace that `variable` block with:
 
 ```hcl
 variable "admin_ssh_public_key" {
@@ -1199,17 +1402,23 @@ variable "admin_ssh_public_key" {
 }
 ```
 
-And wherever the VM uses the key, wrap it with `trimspace()`:
+And in the same file, change the VM's key line to:
 
 ```hcl
-public_key = trimspace(var.admin_ssh_public_key)
+    public_key = trimspace(var.admin_ssh_public_key)
 ```
 
-**Why:** this turns last week's cryptic "placeholder fails to decode" error into a plain-English message at plan time, and `trimspace` removes the stray newline that piping can add.
+**Why:** this turns last week's cryptic "placeholder fails to decode" error into a plain-English message at plan time, and `trimspace` removes any stray newline from piping.
 
-### Step E2.3: Add tags and secure storage if the lab creates them
+### Step E2.3: Check the tags
 
-Make sure every resource group in `envs/lab` has `tags = { project = "lab" }` (see Step C4.6). This is the thing your policy will check at apply time.
+`main.tf` already applies `local.tags` (`project`, `env`, `owner`) to `rg-lab-net`, and `vm.tf` uses `tags = local.tags`. So the baseline's tag rule is already satisfied. Confirm `network.tf` doesn't create another resource group without tags:
+
+```powershell
+Select-String -Path terraform\envs\lab\*.tf -Pattern 'azurerm_resource_group"'
+```
+
+**You should see:** only the one in `main.tf`. The lab creates no storage account, so the storage rule doesn't apply to it.
 
 ### Step E2.4: PR it
 
@@ -1275,20 +1484,195 @@ az group list -o table
 
 ---
 
-# Part F: Wrap-up (Day 7)
+# Part F: ROADMAP extras: DeployIfNotExists + remediation, and the NIST audit (overflow)
+
+Your ROADMAP lists these for Week 2. They're good practice but heavy for Thanksgiving week, so treat them as overflow. Do G1 first (smaller), then G2.
+
+## G1: Assign NIST SP 800-53 Rev. 5 in audit mode
+
+**Goal:** read a regulatory initiative's compliance results as a to-do list, without blocking anything.
+
+**1. Find it**
+
+```powershell
+az policy set-definition list --query "[?displayName=='NIST SP 800-53 Rev. 5'].{name:name, display:displayName, type:policyType}" -o table
+```
+
+**You should see:** one `BuiltIn` row. If it's empty, search with `contains(displayName,'800-53')` and use the exact text you find.
+
+**2. Add it** (new branch `policy/nist`). Append to `policy-definitions.tf`:
+
+```hcl
+data "azurerm_policy_set_definition" "nist_800_53_r5" {
+  display_name = "NIST SP 800-53 Rev. 5"
+}
+```
+
+Append to `policy-assignments.tf`:
+
+```hcl
+resource "azurerm_subscription_policy_assignment" "nist_800_53_r5" {
+  name                 = "lab-nist-800-53-r5"
+  display_name         = "lab: NIST SP 800-53 Rev. 5 (audit only)"
+  subscription_id      = data.azurerm_subscription.current.id
+  policy_definition_id = data.azurerm_policy_set_definition.nist_800_53_r5.id
+  enforce              = false # deliberately not var.policy_enforce: this one never blocks
+  location             = var.allowed_locations[0]
+
+  # The initiative contains DeployIfNotExists/Modify members, so Azure expects an identity.
+  # With enforce = false and no roles granted, it can't change anything.
+  identity {
+    type = "SystemAssigned"
+  }
+}
+```
+
+PR, merge, and let it settle. If the apply complains about a missing parameter, the error names it: add it to a `parameters = jsonencode({...})` block.
+
+**3. Read the results** (the first scan of a large initiative can take a while; check back later):
+
+```powershell
+az policy state trigger-scan --no-wait
+az policy state summarize --policy-assignment lab-nist-800-53-r5 --query "results.{nonCompliantResources:nonCompliantResources, nonCompliantPolicies:nonCompliantPolicies}"
+az policy state list --policy-assignment lab-nist-800-53-r5 --filter "complianceState eq 'NonCompliant'" --query "[].policyDefinitionReferenceId" -o tsv | Group-Object | Sort-Object Count -Descending | Select-Object -First 10 Count, Name
+```
+
+**You should see:** counts of non-compliant policies and resources, then a top-10 list of the rules failing most often.
+
+**Why:** a lab with few resources will be mostly noise, but the habit is the point: assign in audit mode, group the failures, decide what is real. Write two sentences in your notes on one failure you'd fix and one you'd accept.
+
+## G2: DeployIfNotExists, a managed identity, and a remediation task
+
+**Goal:** a policy that *creates* something (a diagnostic setting), run against an existing resource.
+
+**Cost note:** a Log Analytics workspace at low volume costs pennies. Destroy it when you're done.
+
+**1. Find a built-in that fits**
+
+```powershell
+az policy definition list --query "[?policyType=='BuiltIn' && contains(displayName,'Log Analytics')].displayName" -o tsv | Select-String -Pattern "network security group"
+```
+
+**You should see:** one or more display names for network security groups going to Log Analytics. Pick one. Names change, so use the exact text you see. If nothing matches, replace `network security group` with `storage` or `key vault` and test with that resource type instead.
+
+**2. Read the definition before assigning it** (this is the DeployIfNotExists lesson):
+
+```powershell
+$id = az policy definition list --query "[?displayName=='<exact text from step 1>'].name | [0]" -o tsv
+az policy definition show --name $id --query "{params:parameters, roles:policyRule.then.details.roleDefinitionIds, type:policyRule.then.details.type}" -o json
+```
+
+Find three things: the parameter that takes the workspace ID, the **roles** the policy needs (usually Monitoring Contributor and Log Analytics Contributor), and the **related resource type** it checks for. DeployIfNotExists = "if the resource exists but the related thing doesn't, deploy it using this identity".
+
+**3. Create a throwaway resource that will be non-compliant**
+
+```powershell
+az group create --name rg-dine-test --location eastus --tags project=policy-test
+az network nsg create --resource-group rg-dine-test --name nsg-dine-test --location eastus
+```
+
+**4. Terraform: workspace + assignment with identity** (branch `policy/dine`). In `policy-definitions.tf`:
+
+```hcl
+data "azurerm_policy_definition_built_in" "nsg_diag" {
+  display_name = "<exact text from step 1>"
+}
+```
+
+In `policy-assignments.tf`:
+
+```hcl
+resource "azurerm_resource_group" "ops" {
+  name     = "rg-lab-ops"
+  location = var.allowed_locations[0]
+  tags     = { (var.required_tag_name) = "azure-lab" }
+}
+
+resource "azurerm_log_analytics_workspace" "lab" {
+  name                = "log-lab-ops"
+  location            = azurerm_resource_group.ops.location
+  resource_group_name = azurerm_resource_group.ops.name
+  sku                 = "PerGB2018"
+  retention_in_days   = 30
+  tags                = azurerm_resource_group.ops.tags
+}
+
+resource "azurerm_subscription_policy_assignment" "nsg_diag" {
+  name                 = "lab-nsg-diag"
+  display_name         = "lab: NSG diagnostics to Log Analytics"
+  subscription_id      = data.azurerm_subscription.current.id
+  policy_definition_id = data.azurerm_policy_definition_built_in.nsg_diag.id
+  location             = var.allowed_locations[0]
+
+  identity {
+    type = "SystemAssigned"
+  }
+
+  # The parameter name below is a guess: use the name you found in step 2.
+  parameters = jsonencode({
+    logAnalytics = { value = azurerm_log_analytics_workspace.lab.id }
+  })
+}
+```
+
+Apply through the normal PR loop. The `tags` line uses your `required_tag_name` as the key, so `rg-lab-ops` satisfies the tag rule.
+
+**5. Give the assignment's identity its roles (as you, not CI)**
+
+```powershell
+$sub = az account show --query id -o tsv
+$principalId = az policy assignment show --name lab-nsg-diag --query identity.principalId -o tsv
+az role assignment create --assignee-object-id $principalId --assignee-principal-type ServicePrincipal --role "Monitoring Contributor" --scope "/subscriptions/$sub"
+az role assignment create --assignee-object-id $principalId --assignee-principal-type ServicePrincipal --role "Log Analytics Contributor" --scope "/subscriptions/$sub"
+```
+
+Use the roles you found in step 2 if they differ.
+
+**Why you, not CI:** the CI identity can create the *assignment* (Resource Policy Contributor). Letting it also grant roles means giving it User Access Administrator or similar, and a pipeline that can grant itself access is a risk you take on deliberately, not by accident.
+
+**6. Remediate the existing NSG**
+
+```powershell
+az policy state trigger-scan --no-wait
+```
+
+Wait 10 to 15 minutes, confirm the NSG is non-compliant, then:
+
+```powershell
+az policy remediation create --name rem-nsg-diag --policy-assignment lab-nsg-diag
+az policy remediation show --name rem-nsg-diag --query "{state:provisioningState, deployments:deploymentStatus}" -o json
+$nsg = az network nsg show -g rg-dine-test -n nsg-dine-test --query id -o tsv
+az monitor diagnostic-settings list --resource $nsg --query "value[].name" -o tsv
+```
+
+**You should see:** the remediation `Succeeded` with 1 successful deployment, and a diagnostic setting listed on the NSG.
+
+**New resources:** create a second NSG (`nsg-dine-test2`). Within a scan cycle, the policy deploys the diagnostic setting by itself. That's the difference between an assignment (new resources, automatic) and a remediation task (existing resources, you press the button).
+
+**7. Clean up**
+
+```powershell
+az group delete --name rg-dine-test --yes --no-wait
+```
+
+Then remove the assignment and workspace in a PR if you don't want them running.
+
+---
+
+# Part G: Wrap-up
 
 ## Done when
 
+- [ ] Kubernetes session (Part K) done once guided; you redo it from memory next Monday.
 - [ ] Merging to `main` applies guardrails only; lab is dispatch-only (proved with a real merge).
 - [ ] `ADMIN_SSH_PUBLIC_KEY` repo variable exists and the lab plan works in CI.
 - [ ] `lab-allowed-locations` and `lab-baseline` assignments exist and are enforcing.
-- [ ] You triggered all four deny tests (three denied, one allowed).
-- [ ] You made an exemption, saw `Exempt`, then removed it.
-- [ ] `policy-compliance` ran once successfully.
-- [ ] `lab/hub-spoke` is merged and the lab is **destroyed**.
+- [ ] You ran all four deny tests (three denied, one allowed).
+- [ ] The state storage account shows **Exempt**, and the expiry date is in your calendar.
 - [ ] No leftover test resources: `az group list -o table`.
+- [ ] Overflow, if you got there: `policy-compliance` ran once; `lab/hub-spoke` merged and the lab **destroyed**; Part F done.
 
-## Notes template (copy into `docs/week-02-notes.md`, same format as Week 1)
+## Notes template (add to `LEARNING.md`, same format as Week 1)
 
 ```markdown
 ## Week 2 (date): Azure Policy as Code
@@ -1296,7 +1680,7 @@ az group list -o table
 - **Broke:**
 - **Learned:**
 - **Commands I looked up twice:**
-- **Overall notes**
+- **Next week:** Private Link and private DNS (Week 3)
 ```
 
 Prompts to jog your memory:
@@ -1305,11 +1689,12 @@ Prompts to jog your memory:
 - What did the audit find in your own resources?
 - Which workflow key still confuses you?
 - Did the deny message actually tell you what to fix?
+- Which of the three namespace commands did you reach for first, and was it the right one?
 
 ## If you finish early (stretch goals)
 
-1. **`Modify` effect.** Assign the built-in "Inherit a tag from the resource group if missing". It needs a managed identity on the assignment (`identity { type = "SystemAssigned" }` plus a `location`) and a role assignment for that identity (`Tag Contributor`). That is where Policy meets RBAC; your CI principal will need role-assignment rights for it, so plan that deliberately.
-2. **Refactor into a module.** You said you want to try modules in later labs. Move the three policy files into `terraform/modules/policy-baseline` with inputs `allowed_locations`, `required_tag_name`, `enforce`, and call it from `envs/guardrails`.
+1. **`Modify` effect.** Assign the built-in "Inherit a tag from the resource group if missing". Same identity-and-roles pattern as G2, with `Tag Contributor`.
+2. **Refactor into a module.** You said you want to try modules in later labs. Move the policy files into `terraform/modules/policy-baseline` with inputs `allowed_locations`, `required_tag_name`, `enforce`, and call it from `envs/guardrails`.
 3. **Try `Audit` via parameter.** Override the custom initiative member's `effect` to `Audit` through `parameter_values`, apply, and watch a storage creation succeed but show as non-compliant.
 
 ---
@@ -1331,6 +1716,9 @@ Prompts to jog your memory:
 | Compliance queries return nothing | No scan yet, or `Microsoft.PolicyInsights` isn't registered | `az policy state trigger-scan --no-wait`; Step 1.2 |
 | Variable set to `AAAA...` only | Copied part of the key | Re-run Step A.5 and confirm the value starts with `ssh-ed25519 AAAA` |
 | `--query` returns nothing | JMESPath is case-sensitive | `appId`, not `appID`; `id`, not `Id` |
+| Updating the state storage account (even a tag) is denied | The custom rule is enforced and the account has public network access on | Exemption (Part D.3), or don't touch the account |
+| Guardrails plan: `No value for required variable tfstate_storage_account` | The `TF_VAR_` lines or your `terraform.tfvars` entries are missing | Step D.3.1 |
+| `terraform init` fails in the dispatch workflow | `-backend-config` flags differ from `terraform.yml` | Copy the `init` block from `terraform.yml`, changing only `key=lab/terraform.tfstate` |
 | `gh` or `az` argument loses its quotes | PowerShell 5.1 native-arg quoting | Pipe JSON via stdin; put quotes around `"-backend-config=backend.hcl"` |
 
 ### Emergency brake: policy is blocking something it shouldn't

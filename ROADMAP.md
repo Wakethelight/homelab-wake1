@@ -6,7 +6,7 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 
 | Day | Focus |
 |---|---|
-| Mon | **Kubernetes on the Pi cluster**, in bash on `pi-node1`. Weeks 1-3: guided walkthroughs. From Week 4: timed replays first, then new material. |
+| Mon | **Kubernetes on the Pi cluster**, in bash on `pi-node1`. **30 minutes minimum, every week.** Weeks 1-3: guided walkthroughs. From Week 4: timed replays first, then new material. |
 | Tue | **Azure networking / foundation** |
 | Wed | **Policy and security** |
 | Thu | **Dev + IaC:** Python, Terraform, pipelines, Helm |
@@ -16,6 +16,7 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 - Two missed weeks in a row means cut scope, not quit.
 - Weekends are off. One optional catch-up hour.
 - The GitHub workflow opens a "Week of ..." issue every Monday and notifies you.
+- **Every `docs/week-NN.md` includes a Monday Kubernetes session** (30 to 60 minutes). The plan by week is in the table below. On a light or holiday week, the 30-minute version is the whole commitment.
 
 ## Calendar
 
@@ -36,6 +37,27 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 | 12 | Mon Feb 1 | APIM as AI gateway in front of Azure OpenAI | |
 | 13 | Mon Feb 8 | "Explain this failure" button + optional RAG | |
 | 14 | Mon Feb 15 | Arc, backups, pick the next credential | Decision |
+
+## Monday Kubernetes plan
+
+One session per week, so the commands stay in your hands while the Azure work moves on. Edit freely; the week docs are the source of truth.
+
+| Wk | Monday session (30-60 min) | Pairs with |
+|---|---|---|
+| 1 | Drills 1-5: Deployment + Service, requests/limits, NetworkPolicy, drain, output formatting | done |
+| 2 | Generate YAML with `$do` and `k explain`; namespaces (create vs use); jsonpath and custom-columns reps; rollout and undo | [docs/week-02.md](docs/week-02.md) Part K |
+| 3 | Services, DNS and Endpoints: CoreDNS lookups from a pod, break and fix a Service selector, a NetworkPolicy that still allows DNS | Private Link + private DNS break/fix |
+| 4 | **Timed replays begin:** Weeks 1-2 drills on a 20-minute clock, then troubleshooting 1 (Pending, ImagePullBackOff, CrashLoopBackOff) | Private AKS |
+| 5 | RBAC and ServiceAccounts: Role/RoleBinding, `auth can-i`, a read-only identity | AKS RBAC, Gatekeeper |
+| 6 | Helm as a consumer (see Weeks 6-7 below) | Helm |
+| 7 | Helm as an author, plus one Kustomize exercise | Helm |
+| 8 | Timed CKA drills: scheduling (taints, affinity, spread) and storage (PV/PVC) | Book the CKA |
+| 9 | killer.sh session #1, then fix every miss | killer.sh #1 |
+| 10 | killer.sh session #2; etcd backup/restore and `kubeadm upgrade` drills | killer.sh #2 |
+| 11 | Light replay only, then sit the exam | CKA |
+| 12-14 | 30-minute maintenance: one troubleshooting scenario and one drill from memory each Monday | keeps CKA skills sharp |
+
+Troubleshooting has historically been the heaviest CKA domain, so most timed sessions include at least one broken-cluster scenario. Check the current curriculum weights before leaning on that.
 
 ## Week details
 
