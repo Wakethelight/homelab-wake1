@@ -35,13 +35,16 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 
 
 ## Week 1 (Nov 16 2026): Azure Foundation
-- **Shipped:** drills 1-3 guided, state storage account $sa  = "stlabtfstate19140" 
+- **Shipped:** drills 1-5 guided, state storage account $sa  = "stlabtfstate19140" 
 - **Broke:** pi-node2 dropped offline at 19:40, SSD likely browned out
   - Found it with `k describe node pi-node2` → `Kubelet stopped posting node status`
   - pi-node2 was still down after initial restart. restarted again and its up
   - one thing to note is ive been having a lot of trouble navigating vi whe on the pi nodes. whenever I press an arrow key to move around when in insert mode, it adds characters. theres also been some other issues. So I have been trying to learn nano instead as the behavior seems slightly more consistent
 - **Learned:** 
   - a pending pod's answer is in the Events at the bottom of `describe`
+  - the hardest part is needing to get used to pulling the yamls from the source in the kubernetes docs. if I can get like, a reference of where to look or what to pull from, I think that might be helful in the future. 
+  - I didnt do the jsonpath parts for the drill 5 step 4. it seems very tedious to do. I might just need to get more practice with it. 
+  - I definitely need to work on syntax for commands for creating namespace vs using namespace. 
 - **Commands I looked up twice:**
   ```bash
   k get endpointslices -l kubernetes.io/service-name=web
