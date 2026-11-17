@@ -35,18 +35,67 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 
 
 ## Week 1 (Nov 16 2026): Azure Foundation
-- **Shipped:** drills 1-5 guided, state storage account $sa  = "stlabtfstate19140" 
+- **Shipped:** drills 1-5 guided, state storage account $sa  = "stlabtfstate19140", deployed budget, workflows for terraform for Github OIDC, deployed the test lab and destroyed it 
 - **Broke:** pi-node2 dropped offline at 19:40, SSD likely browned out
   - Found it with `k describe node pi-node2` → `Kubelet stopped posting node status`
   - pi-node2 was still down after initial restart. restarted again and its up
   - one thing to note is ive been having a lot of trouble navigating vi whe on the pi nodes. whenever I press an arrow key to move around when in insert mode, it adds characters. theres also been some other issues. So I have been trying to learn nano instead as the behavior seems slightly more consistent
+  - broke the workflow for github due to some syntax. need to get better at understanding and building my own workflow files. 
 - **Learned:** 
   - a pending pod's answer is in the Events at the bottom of `describe`
   - the hardest part is needing to get used to pulling the yamls from the source in the kubernetes docs. if I can get like, a reference of where to look or what to pull from, I think that might be helful in the future. 
   - I didnt do the jsonpath parts for the drill 5 step 4. it seems very tedious to do. I might just need to get more practice with it. 
   - I definitely need to work on syntax for commands for creating namespace vs using namespace. 
+  - deployed the lab terraform. its not following what I use at work where I have modules that I reference to then build things from. I might want to try and refactor my later labs to do that, but this is a lab env, so TBD.
+  - a lot of the TF stuff I did I used auto complete to some extent. it kinda felt like cheating, but I do know its kinda normal at this point. I need to embrace it a little. but I still want to learn what things do. 
+
 - **Commands I looked up twice:**
   ```bash
   k get endpointslices -l kubernetes.io/service-name=web
   ```
-- Next week:
+  
+  had a hard time understanding all the git and gh commands as im not used to doing them. will need a lot more practice with those. 
+ 
+  these 2 commands made little sense to me: 
+  ```powershell
+  gh pr create --fill
+  gh pr checks --watch
+  ```
+
+  **Overall Notes**
+  **SSH and access**
+- `Permission denied (publickey)`: Imager key box only had the middle of the key. A public key is the whole line: `ssh-ed25519 AAAA... azure-lab`. Fixed by pushing the `.pub` over SSH with temporary password auth.
+- Key named `id_ed25519_lab` isn't tried by default; needs `-i` or `IdentityFile` in `~/.ssh/config` (+ `IdentitiesOnly yes`).
+- `ssh host 'sudo ...'` fails with "a terminal is required"; use `ssh -t`.
+- Repeated passphrase prompts: start the `ssh-agent` service and `ssh-add` the key once.
+- `.ssh` folder doesn't exist on a new machine until created; `config` must not end in `.txt`.
+- Windows SSH rejects private keys with loose permissions; `icacls` to lock them to my user.
+
+**Pi hardware**
+- pi-node2 dropped its SSD once (ping worked, SSH reset, kubelet stopped). `usb_max_current_enable` was already 1 on all nodes. Watch item: if it recurs, photograph the HDMI console before rebooting, check `vcgencmd get_throttled`, swap cable/port.
+
+**K3s / kubectl**
+- K3s's built-in kubectl reads root-only `/etc/rancher/k3s/k3s.yaml` unless `KUBECONFIG` is set; it also prints `config.yaml: permission denied` warnings. Fixed with upstream kubectl in `~/.local/bin` + `export KUBECONFIG=$HOME/.kube/config`.
+- `Get-PiKubeconfig.ps1` failed until step 16 (copying the kubeconfig to `~/.kube/config`) was done first.
+- Smoke test pod stuck Pending with a node down: topology spread counts a down node as empty. Fix: `nodeTaintsPolicy: Honor`.
+- Pods on an unreachable node stay `Terminating` until it returns. Kubernetes doesn't rebalance; `k rollout restart` re-spreads.
+- `memory: 128 Mi` is invalid; no space (`128Mi`). Lowercase `m` = milli.
+- Pod pinned via nodeSelector to a down node stays Pending; check `k get nodes` before blaming YAML.
+- NetworkPolicy: no `create` command; copy from the docs ("Default policies"). Use `:set paste` in vim.
+- Allowed client got "connection refused": `run --rm` test pods fire before the policy controller registers them. Test from long-lived pods with `k exec`. On K3s, blocked traffic can show "refused", not just a timeout.
+
+**Git / GitHub**
+- `New-LabIssues.ps1` milestone creation failed (`gh api -f` in PowerShell); rewrote to send JSON on stdin and be re-runnable.
+- Workflows never ran: repo content sat in an `azure-lab/` subfolder; GitHub only reads `.github/workflows` at the repo root. Fixed with `git mv` to the root.
+- PR workflow: branch, commit, push, PR, checks, merge, back to `main`, pull. Push more commits to the same branch to update an open PR.
+- VS Code "Unable to resolve action" warnings = the extension, not GitHub. GitHub's checks are the source of truth.
+- Downloaded zip files triggered security prompts; `Get-ChildItem -Recurse -File | Unblock-File`.
+
+**Azure / Terraform / OIDC**
+- `--query appID` returned nothing (JMESPath is case-sensitive: `appId`). Don't rerun `az ad app create`; app names aren't unique.
+- PowerShell splits `-backend-config=backend.hcl` at the dot; quote it: `"-backend-config=backend.hcl"`.
+- PowerShell strips `"` from args to native programs; pipe JSON into `gh variable set` instead.
+- OIDC `AADSTS700213`: federated credential subject must match exactly. GitHub now sends `repo:Owner@id/repo@id:...`; the error message shows the real subject. Repo name was `homelab-wake1`, not `azure-lab`.
+- VM `admin_ssh_public_key` placeholder (`AAAA...`) fails to decode; needs the real full public key line.
+
+- Next week: Azure Policy as Code
