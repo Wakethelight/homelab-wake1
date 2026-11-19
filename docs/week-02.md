@@ -1663,7 +1663,7 @@ Then remove the assignment and workspace in a PR if you don't want them running.
 
 ## Done when
 
-- [X ] Kubernetes session (Part K) done once guided; you redo it from memory next Monday.
+- [ ] Kubernetes session (Part K) done once guided; you redo it from memory next Monday.
 - [ ] Merging to `main` applies guardrails only; lab is dispatch-only (proved with a real merge).
 - [ ] `ADMIN_SSH_PUBLIC_KEY` repo variable exists and the lab plan works in CI.
 - [ ] `lab-allowed-locations` and `lab-baseline` assignments exist and are enforcing.
