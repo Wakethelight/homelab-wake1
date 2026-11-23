@@ -102,12 +102,14 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 
 
 
-## Week N (start date): title
+## Week 2 (11/23): Azure Policy as code
 - **Shipped:**
+- deployed a new yaml for the lab dispatch
+- deployed the new lab-region-enforcement policy
 - **Broke (and how I found it):**
 - **Learned:**
 - practiced the namespace creation , switching context, doing doing the deploy as part of drill 6
 - drill 7 took me a time or 2 for the job and cronjob, but that is just because of typos. dont really know the purpose though of the cronjob and job and why I would use them/create them. I also need to have more understanding and real world practice of config map and secrets, what they are used for, and how they tie into deployments/pods/etc. but I did do each of the steps just fine. 
 - create ns creates the namespace. set-context --namespace sets your current context for what namespace you will be working in. essentiially you do it to change your current namespace to whatever namespace you want to default into, such as w2 from this week. the -n is used to specify a namespace to do things in based on the current command. such as k get pods -n rocketchat will get pods in the rocketchat namespace.
 - **Commands I looked up twice:**
-- **Next week:**
+- **Next week:** Private Liink and Private DNS (week 3)
