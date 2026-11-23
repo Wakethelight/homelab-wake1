@@ -1,0 +1,27 @@
+{
+  "tagName": {
+    "type": "String",
+    "metadata": {
+      "displayName": "Tag name",
+      "description": "The tag every resource group must carry."
+    },
+    "defaultValue": "lifecycle"
+  },
+  "allowedValues": {
+    "type": "Array",
+    "metadata": {
+      "displayName": "Allowed values",
+      "description": "The values the tag may have."
+    },
+    "defaultValue": ["ephemeral", "permanent"]
+  },
+  "effect": {
+    "type": "String",
+    "metadata": {
+      "displayName": "Effect",
+      "description": "Audit reports, Deny blocks, Disabled turns the rule off."
+    },
+    "allowedValues": ["Audit", "Deny", "Disabled"],
+    "defaultValue": "Deny"
+  }
+}
