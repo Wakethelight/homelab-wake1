@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        env: [guardrails, lab-core]
+        env: [guardrails, lab-core, lab-ephemeral]
     defaults:
       run:
         working-directory: terraform/envs/${{ matrix.env }}
