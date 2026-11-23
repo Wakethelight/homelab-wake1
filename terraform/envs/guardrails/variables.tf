@@ -24,3 +24,9 @@ variable "budget_start_date" {
   type        = string
   default     = "2026-11-01T00:00:00Z"
 }
+
+variable "required_tag_name" {
+  description = "Tag name required on resource groups."
+  type        = string
+  default     = "lifecycle"
+}

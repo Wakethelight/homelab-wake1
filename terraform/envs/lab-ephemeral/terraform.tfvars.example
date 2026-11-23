@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (git-ignored).
+subscription_id = "00000000-0000-0000-0000-000000000000"
+location        = "eastus"
+owner           = "lab"
+
+# Your whole .pub line:
+admin_ssh_public_key = "ssh-ed25519 AAAA... azure-lab-vm"

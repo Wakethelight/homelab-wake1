@@ -1,0 +1,28 @@
+# These outputs document the "contract" that envs/lab-ephemeral relies on.
+# lab-ephemeral looks these things up BY NAME with data sources, so if you rename
+# one here, update the data sources there.
+
+output "resource_group_name" {
+  description = "Resource group holding the core network."
+  value       = module.rg_net.name
+}
+
+output "hub_vnet_name" {
+  description = "Hub VNet name."
+  value       = azurerm_virtual_network.hub.name
+}
+
+output "spoke1_vnet_name" {
+  description = "Spoke 1 VNet name."
+  value       = azurerm_virtual_network.spoke1.name
+}
+
+output "spoke1_app_subnet_name" {
+  description = "Subnet for spoke 1 workloads."
+  value       = azurerm_subnet.spoke1_app.name
+}
+
+output "spoke1_app_subnet_id" {
+  description = "Subnet ID for spoke 1 workloads."
+  value       = azurerm_subnet.spoke1_app.id
+}

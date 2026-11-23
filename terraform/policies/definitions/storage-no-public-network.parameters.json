@@ -1,0 +1,11 @@
+{
+  "effect": {
+    "type": "String",
+    "metadata": {
+      "displayName": "Effect",
+      "description": "Audit reports, Deny blocks, Disabled turns the rule off."
+    },
+    "allowedValues": ["Audit", "Deny", "Disabled"],
+    "defaultValue": "Deny"
+  }
+}
