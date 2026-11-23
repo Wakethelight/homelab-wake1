@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: terraform/envs/lab
+        working-directory: terraform/envs/lab-ephemeral
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -48,7 +48,7 @@ jobs:
           -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}"
           -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
           -backend-config="container_name=tfstate"
-          -backend-config="key=lab/terraform.tfstate"
+          -backend-config="key=lab-ephemeral/terraform.tfstate"
 
       - name: validate
         run: terraform validate

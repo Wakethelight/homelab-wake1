@@ -1,7 +1,0 @@
-# Copy to backend.hcl (git-ignored) and fill in your state storage account name.
-# Then: terraform init -backend-config=backend.hcl
-resource_group_name  = "rg-lab-tfstate"
-storage_account_name = "<your-state-storage-account>"
-container_name       = "tfstate"
-key                  = "lab/terraform.tfstate"
-use_azuread_auth     = true

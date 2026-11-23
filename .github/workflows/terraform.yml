@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        env: [guardrails, lab]
+        env: [guardrails, lab-core]
     defaults:
       run:
         working-directory: terraform/envs/${{ matrix.env }}
@@ -47,6 +47,10 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
       - name: fmt
         run: terraform fmt -check -recursive
+      - name: fmt (modules)
+        if: matrix.env == 'guardrails'
+        working-directory: terraform
+        run: terraform fmt -check -recursive modules
       - name: init
         run: >
           terraform init -input=false
@@ -66,7 +70,7 @@ jobs:
     strategy:
       max-parallel: 1
       matrix:
-        env: [guardrails]
+        env: [guardrails, lab-core]
     defaults:
       run:
         working-directory: terraform/envs/${{ matrix.env }}
