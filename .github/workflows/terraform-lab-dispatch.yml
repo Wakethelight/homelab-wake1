@@ -1,0 +1,66 @@
+name: terraform-lab-dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What should Terraform do to the lab?"
+        type: choice
+        required: true
+        default: plan
+        options:
+          - plan
+          - apply
+          - destroy
+
+permissions:
+  contents: read
+  id-token: write
+
+# Never run two lab operations at once (the state lock would reject the 2nd anyway)
+
+concurrency:
+  group: terraform-lab
+  cancel-in-progress: false
+
+env: 
+  ARM_USE_OIDC: "true"
+  ARM_USE_AZUREAD: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform/envs/lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: init
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=lab/terraform.tfstate"
+
+      - name: validate
+        run: terraform validate
+
+      - name: plan
+        if: inputs.action != 'destroy'
+        run: terraform plan -input=false -out=tfplan
+      
+      - name: plan (destroy)
+        if: inputs.action == 'destroy'
+        run: terraform plan -destroy -input=false -out=tfplan
+
+      - name: apply the saved plan
+        if: inputs.action != 'plan' && github.ref == 'refs/heads/main'
+        run: terraform apply -input=false tfplan
