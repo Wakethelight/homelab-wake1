@@ -23,7 +23,7 @@ jobs:
         run: >
           az policy state summarize
           --query "policyAssignments[].{assignment:policyAssignmentId, nonCompliant:results.nonCompliantResources}"
-          - o table
+          -o table
 
       - name: Non-compliant resources
         run: >
