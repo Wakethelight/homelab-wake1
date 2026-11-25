@@ -14,6 +14,9 @@ data "azurerm_policy_definition_built_in" "storage_secure_transfer" {
   display_name = "Secure transfer to storage accounts should be enabled"
 }
 
+data "azurerm_policy_set_definition" "nist_800_53_r5" {
+  display_name = "NIST SP 800-53 Rev. 5"
+}
 resource "azurerm_policy_definition" "storage_no_public_network" {
   name         = "lab-storage-no-public-network"
   policy_type  = "Custom"
@@ -80,3 +83,4 @@ resource "azurerm_policy_set_definition" "lab_baseline" {
     })
   }
 }
+
