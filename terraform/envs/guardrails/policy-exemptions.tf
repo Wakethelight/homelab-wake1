@@ -11,5 +11,5 @@ resource "azurerm_resource_policy_exemption" "tfstate_public_network" {
   exemption_category              = "Waiver"
   display_name                    = "State storage must stay reachable from Github-hosted runners"
   description                     = "Revisit when CI can reach state privately (self hosted runner or private endpoint)"
-  expires_on                      = "2027-03-01T00:00:00Z "
+  expires_on                      = "2027-03-01T00:00:00Z"
 }
