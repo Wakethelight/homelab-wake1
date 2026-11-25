@@ -7,6 +7,8 @@
 
 You're starting early, so keep the **order**, not the weekdays. Everything marked **core** is the week. Everything marked **overflow** is allowed to slide into next week without guilt.
 
+> **Revised Nov 25 after the lifecycle add-on** (`week-02-lifecycle-modules.md`). The lab is no longer one `envs/lab` folder. It is `lab-core` (permanent, applies on merge) and `lab-ephemeral` (button, plus a nightly destroy). Every resource group needs a `lifecycle` tag. Parts A to C are already done and are left as you ran them, with a **callout** wherever the add-on changes a step. Parts D, E, F and G are updated in place.
+
 ---
 
 ## 0. What we're building
@@ -14,16 +16,17 @@ You're starting early, so keep the **order**, not the weekdays. Everything marke
 By the end of this week you will have:
 
 - **A Kubernetes session behind you (Part K).** Generate YAML instead of copying it, namespaces (create vs use), and jsonpath reps. This becomes a standing Monday slot every week (see `ROADMAP.md`).
-- **CI fixed.** Merging to `main` applies **guardrails only**. The `lab` env (hub-spoke + test VM) only applies or destroys when you press a **Run workflow** button (`workflow_dispatch`). The VM can no longer bill you by accident.
+- **CI fixed.** Merging to `main` applies `guardrails` and `lab-core` (cheap, permanent network). The `lab-ephemeral` env (the test VM) only applies or destroys when you press a **Run workflow** button (`workflow_dispatch`), and a **nightly job destroys it** if you forget. The VM can no longer bill you by accident.
 - **The VM SSH key wired into CI** as a repo variable, so the lab plan stops failing on `admin_ssh_public_key`.
 - **Azure Policy managed in Terraform** in `terraform/envs/guardrails`:
   - a built-in policy assigned (Allowed locations)
   - one **custom** definition written as JSON (deny public network access on storage accounts, as in the ROADMAP)
-  - an **initiative** (policy set) bundling three policies, assigned once
+  - an **initiative** (policy set) bundling four policies, assigned once (tag on resource group, `lifecycle` tag, storage public network, secure transfer)
   - a staged rollout: **audit first, then enforce**
   - deny tests that prove it works
   - an **exemption with an expiry** for the one resource that must stay public: your Terraform state account
-- **Overflow:** a weekly compliance report workflow you write yourself, `lab/hub-spoke` merged and tested against your own policies, and Part F (the ROADMAP's DeployIfNotExists + remediation and the NIST SP 800-53 Rev. 5 audit).
+- **A lifecycle model (add-on, done):** every resource group is `ephemeral` or `permanent`, enforced by a custom policy, with three small modules (`tags`, `resource-group`, `linux-vm`) behind it.
+- **Overflow:** a weekly compliance report workflow you write yourself, a proof that the lab split works under enforcement, the **nightly cleanup** (destroy plus tag sweeper, with a `LAB_KEEP_UNTIL` pause), and Part F (the ROADMAP's DeployIfNotExists + remediation and the NIST SP 800-53 Rev. 5 audit).
 
 How the Policy pieces fit together:
 
@@ -43,19 +46,27 @@ Repo changes by end of week:
 
 ```text
 .github/workflows/
-  terraform.yml                  # edited: apply job no longer includes lab
-  terraform-lab-dispatch.yml     # NEW: manual plan/apply/destroy for lab
+  terraform.yml                  # edited: plan [guardrails, lab-core, lab-ephemeral], apply [guardrails, lab-core]
+  terraform-lab-dispatch.yml     # NEW: manual plan/apply/destroy for lab-ephemeral
   policy-compliance.yml          # NEW (overflow): weekly compliance report
+  lab-nightly-cleanup.yml        # NEW (overflow): nightly destroy + tag sweeper
 terraform/
   policies/definitions/
     storage-no-public-network.rules.json        # NEW
     storage-no-public-network.parameters.json   # NEW
+    rg-lifecycle-tag.rules.json                 # NEW (add-on)
+    rg-lifecycle-tag.parameters.json            # NEW (add-on)
+  modules/                       # NEW (add-on): tags, resource-group, linux-vm
+  envs/lab-core/                 # NEW (add-on): permanent network, applies on merge
+  envs/lab-ephemeral/            # NEW (add-on): the VM, button + nightly destroy
   envs/guardrails/
     policy-variables.tf          # NEW
     policy-definitions.tf        # NEW
     policy-assignments.tf        # NEW
     policy-exemptions.tf         # NEW
 docs/week-02.md                  # this file
+docs/week-02-lifecycle-modules.md
+docs/adr/0002-resource-lifecycle.md
 ```
 
 ### Plan
@@ -66,8 +77,8 @@ docs/week-02.md                  # this file
 | Tue (foundation) | 60 min | CI split, RBAC for policy, SSH key variable | A |
 | Wed (policy) | 60 min | Policy concepts, CLI exploration, first assignment in audit mode, read compliance | B, C1, C2 |
 | Thu (dev + IaC) | 60 min | Custom definition, initiative, baseline assignment (audit mode) | C3, C4 |
-| Fri (integration) | 60 min | Flip to enforce, deny tests, exemption, 15-minute review in `LEARNING.md` | D |
-| Overflow | 1-2 hours | Compliance workflow, land `lab/hub-spoke`, then Part F | E, F |
+| Fri (integration) | 60 min | Pre-flight, flip to enforce, deny tests (including `lifecycle`), exemption, 15-minute review in `LEARNING.md` | D |
+| Overflow | 1-2 hours | Compliance workflow, prove the lab split under enforcement, nightly cleanup, then Part F | E, F |
 
 Part G is the wrap-up checklist and notes template.
 
@@ -343,6 +354,8 @@ Add two lines to `LEARNING.md`: what you did, and what confused you. **Done when
 # Part A: Make the lab manual-only (Tue, core)
 
 **Goal:** `lab` never applies on merge, and the CI identity is allowed to manage policy.
+
+> **After the add-on:** `envs/lab` was replaced. Today's equivalents: the `terraform.yml` **plan** matrix is `[guardrails, lab-core, lab-ephemeral]`, the **apply** matrix is `[guardrails, lab-core]`, and `terraform-lab-dispatch.yml` uses `working-directory: terraform/envs/lab-ephemeral` and `key=lab-ephemeral/terraform.tfstate`. The steps below are what you ran; read `lab` as `lab-ephemeral`.
 
 ## Step A.1: Create a branch
 
@@ -964,13 +977,14 @@ Format, commit, and hold the PR until you have also done C4 (it's one logical ch
 
 ## C4: An initiative and the baseline assignment (Thu)
 
-An **initiative** bundles definitions so you assign, parameterise and report on them as one unit. We bundle three:
+An **initiative** bundles definitions so you assign, parameterise and report on them as one unit. We bundle four (the `lifecycleTagOnRg` row comes from the lifecycle add-on, Step 2.3 there):
 
 | Reference ID | Definition | Source |
 |---|---|---|
 | `requireTagOnRg` | Require a tag on resource groups | built-in |
 | `storageNoPublicNetwork` | lab: Storage accounts must disable public network access | your custom one |
 | `storageSecureTransfer` | Secure transfer to storage accounts should be enabled | built-in |
+| `lifecycleTagOnRg` | lab: Resource groups must have a valid lifecycle tag | your custom one (add-on) |
 
 ### Step C4.1: Check the built-in display names exist
 
@@ -1054,7 +1068,7 @@ resource "azurerm_subscription_policy_assignment" "lab_baseline" {
   })
 
   non_compliance_message {
-    content = "Lab baseline: resource groups need a '${var.required_tag_name}' tag; storage accounts must disable public network access and require HTTPS."
+    content = "Lab baseline: resource groups need a '${var.required_tag_name}' tag and lifecycle = ephemeral or permanent; storage accounts must disable public network access and require HTTPS."
   }
 }
 ```
@@ -1094,17 +1108,18 @@ az policy state trigger-scan --no-wait
 
 - `rg-lab-tfstate` non-compliant on `requireTagOnRg`. You created it with `az group create` and no tags.
 - Your state storage account non-compliant on `storageNoPublicNetwork`. That's the expected, legitimate finding.
-- Your lab resource groups (`rg-lab-net`) **compliant**, because `main.tf` already tags them with `local.tags` (`project`, `env`, `owner`).
+- Your lab resource groups (`rg-lab-core-net`, `rg-lab-eph-compute`) **compliant**, because they come from the `tags` module (`project`, `env`, `owner`, `lifecycle`).
+- Any group without a valid `lifecycle` value non-compliant on `lifecycleTagOnRg`.
 
 ### Step C4.6: Fix what the audit found
 
 Tag the state resource group. This doesn't touch Terraform state or the backend:
 
 ```powershell
-az group update --name rg-lab-tfstate --set tags.project=azure-lab
+az group update --name rg-lab-tfstate --set tags.project=azure-lab tags.lifecycle=permanent
 ```
 
-If you changed `required_tag_name` away from `project`, use your own tag name.
+If you changed `required_tag_name` away from `project`, use your own tag name. Do the same for `NetworkWatcherRG` if it exists.
 
 **Do not** disable public network access on the state account. CI would lose its backend. Part D.3 documents that decision as an exemption with an expiry instead.
 
@@ -1123,6 +1138,27 @@ Every resource group Terraform creates needs `tags = local.tags` (or an equivale
 ---
 
 # Part D: Enforce, prove it, exempt (Fri, core)
+
+## Step D.0: Pre-flight (5 min)
+
+Enforcing now also enforces the `lifecycle` rule. Anything you can't re-tag later gets blocked. Check before you flip it:
+
+```powershell
+az group list --query "[].{name:name, project:tags.project, lifecycle:tags.lifecycle}" -o table
+```
+
+**You should see:** every group with a `lifecycle` of `ephemeral` or `permanent`. Fix any gap with `az group update --name <rg> --set tags.project=azure-lab tags.lifecycle=permanent`. Azure-created groups (`NetworkWatcherRG`, `DefaultResourceGroup-*`) are the usual misses.
+
+Then confirm the audit shows only the finding you expect:
+
+```powershell
+az policy state trigger-scan --no-wait
+az policy state list --filter "complianceState eq 'NonCompliant'" --query "[].{resource:resourceId, rule:policyDefinitionReferenceId}" -o table
+```
+
+**You should see:** only the state storage account, on `storageNoPublicNetwork` (Step D.3 exempts it). Anything else is a real gap: fix it first.
+
+**Why:** flipping enforcement and finding gaps at the same moment is how you lock yourself out of your own subscription. Audit first, fix, then enforce is the whole staged rollout.
 
 ## Step D.1: Turn enforcement on
 
@@ -1168,10 +1204,10 @@ az policy assignment list --query "[].{name:name, enforce:enforcementMode}" -o t
 Use a region that is **not** in your `allowed_locations` where I say `westeurope`.
 
 ```powershell
-az group create --name rg-policy-test --location eastus --tags project=policy-test
+az group create --name rg-policy-test --location eastus --tags project=policy-test lifecycle=ephemeral
 ```
 
-**You should see:** the group created. It has the tag and is in an allowed region.
+**You should see:** the group created. It has both tags and is in an allowed region. (Marking it `ephemeral` also means the nightly sweeper would catch it if you forgot the cleanup.)
 
 **Test 1: untagged resource group is denied**
 
@@ -1179,7 +1215,15 @@ az group create --name rg-policy-test --location eastus --tags project=policy-te
 az group create --name rg-policy-untagged --location eastus
 ```
 
-**You should see:** an error containing `RequestDisallowedByPolicy` and your non-compliance message ("Lab baseline: resource groups need a 'project' tag..."). Its exact shape varies a little by CLI version.
+**You should see:** an error containing `RequestDisallowedByPolicy` and your non-compliance message ("Lab baseline: resource groups need a 'project' tag and lifecycle = ephemeral or permanent..."). Its exact shape varies a little by CLI version.
+
+**Test 1b: a bad `lifecycle` value is denied**
+
+```powershell
+az group create --name rg-policy-badlifecycle --location eastus --tags project=policy-test lifecycle=forever
+```
+
+**You should see:** `RequestDisallowedByPolicy` again, this time from `lab-rg-lifecycle-tag` inside the baseline. The `project` tag is present, so only the new rule can be the cause. That's why the test uses a valid `project` tag.
 
 **Test 2: wrong region is denied**
 
@@ -1293,7 +1337,7 @@ az policy state list --filter "complianceState eq 'Exempt'" --query "[].{resourc
 
 ---
 
-# Part E: Reporting and landing the hub-spoke lab (overflow)
+# Part E: Reporting, the lab split, and nightly cleanup (overflow)
 
 ## E1: A weekly compliance report workflow (you write this one)
 
@@ -1372,115 +1416,290 @@ gh run view --log
 
 **You should see:** a successful login and two tables in the log (they may be short or empty if you're compliant).
 
-## E2: Land `lab/hub-spoke` safely
+## E2: Prove the lab split under enforcement (30 min)
 
-**What changed since you parked it:** merging to `main` no longer applies the lab. You can merge the code and *then* choose when to run it.
+You already landed the hub-spoke network (as `lab-core`) and the VM (as `lab-ephemeral`) in the add-on, so there is nothing to merge. This step proves it still works **now that the policies enforce**.
 
-### Step E2.1: Bring the branch up to date
+### Step E2.1: Retire the old branch
 
-```powershell
-git switch lab/hub-spoke
-git fetch origin
-git merge origin/main
-```
-
-**You should see:** a merge commit, or `Already up to date`. If Git reports a conflict, run `git status`, open each listed file, resolve the `<<<<<<<` markers, then `git add` and `git commit`. Conflicts here should be rare since this week touched workflows and guardrails only.
-
-### Step E2.2: Make the SSH variable un-foolable
-
-On this branch, `terraform/envs/lab/vm.tf` declares `admin_ssh_public_key`. Replace that `variable` block with:
-
-```hcl
-variable "admin_ssh_public_key" {
-  type        = string
-  description = "Full public key line, for example: ssh-ed25519 AAAA... comment"
-
-  validation {
-    condition     = can(regex("^ssh-(ed25519|rsa) AAAA", trimspace(var.admin_ssh_public_key)))
-    error_message = "Use the whole .pub line, starting with ssh-ed25519 or ssh-rsa. A bare AAAA... fragment will not work."
-  }
-}
-```
-
-And in the same file, change the VM's key line to:
-
-```hcl
-    public_key = trimspace(var.admin_ssh_public_key)
-```
-
-**Why:** this turns last week's cryptic "placeholder fails to decode" error into a plain-English message at plan time, and `trimspace` removes any stray newline from piping.
-
-### Step E2.3: Check the tags
-
-`main.tf` already applies `local.tags` (`project`, `env`, `owner`) to `rg-lab-net`, and `vm.tf` uses `tags = local.tags`. So the baseline's tag rule is already satisfied. Confirm `network.tf` doesn't create another resource group without tags:
+`lab/hub-spoke` is superseded. Check that nothing on it is missing from the new envs, then delete it:
 
 ```powershell
-Select-String -Path terraform\envs\lab\*.tf -Pattern 'azurerm_resource_group"'
+git diff --stat main lab/hub-spoke -- terraform
 ```
 
-**You should see:** only the one in `main.tf`. The lab creates no storage account, so the storage rule doesn't apply to it.
-
-### Step E2.4: PR it
+If the only differences are the old `terraform/envs/lab/*` files, delete the branch locally and on GitHub:
 
 ```powershell
-terraform -chdir=terraform/envs/lab fmt
-git add terraform
-git commit -m "lab: admin_ssh_public_key validation, tags on lab resource groups"
-git push
-gh pr create --fill
-gh pr checks --watch
+git branch -D lab/hub-spoke
+git push origin --delete lab/hub-spoke
 ```
 
-**You should see:** the lab **plan** in the PR checks, now with the key supplied from the repo variable. It shows the hub-spoke network and VM as `to add`.
-
-Merge:
-
-```powershell
-gh pr merge --squash --delete-branch
-git switch main
-git pull
-gh run list --limit 3
-```
-
-**The moment of truth:** open the `terraform` run for that merge. It should apply **guardrails only** (no changes), and there should be **no lab apply**. Check `az vm list -d -o table` to confirm no VM exists.
-
-### Step E2.5: Plan, apply, verify, destroy, with the button
-
-```powershell
-gh workflow run terraform-lab-dispatch.yml --ref main -f action=plan
-gh run watch
-```
-
-Read the plan in the log. Then:
+### Step E2.2: Apply, check tags, destroy, with the button
 
 ```powershell
 gh workflow run terraform-lab-dispatch.yml --ref main -f action=apply
 gh run watch
+az group list --query "[].{name:name, lifecycle:tags.lifecycle}" -o table
+az vm list -d --query "[].{name:name, state:powerState, rg:resourceGroup}" -o table
 ```
 
-**Two possible outcomes, both good for learning:**
+**You should see:** the apply succeed with enforcement on, `rg-lab-core-net` as `permanent`, `rg-lab-eph-compute` as `ephemeral`, and the VM running.
 
-1. **Apply succeeds.** Verify:
-
-   ```powershell
-   az vm list -d --query "[].{name:name, state:powerState, rg:resourceGroup}" -o table
-   az group list --query "[].{name:name, tags:tags}" -o table
-   ```
-
-   **You should see:** the VM running and your lab groups tagged.
-
-2. **Apply fails with `RequestDisallowedByPolicy`.** Your policies just caught your own code. Read which assignment and which resource, then fix the Terraform (usually a missing tag or the wrong region), PR it, and dispatch again. This is the whole point of the exercise.
-
-When you're done looking, **destroy it the same day**:
+**If the apply fails with `RequestDisallowedByPolicy`:** your policies just caught your own code. Read which assignment and resource it names, fix the Terraform (usually a tag or a region), PR it, and dispatch again. That is the exercise working.
 
 ```powershell
 gh workflow run terraform-lab-dispatch.yml --ref main -f action=destroy
 gh run watch
-az vm list -d -o table
-az group list -o table
+az network vnet list --resource-group rg-lab-core-net --query "[].name" -o tsv
 ```
 
-**You should see:** an empty VM list and only your permanent groups (`rg-lab-tfstate`, plus Azure-created ones like `NetworkWatcherRG`).
+**You should see:** the destroy finish and **both VNets still there**. Compute is gone, the permanent network is not.
+
+---
+
+## E3: The nightly cleanup (destroy + tag sweeper + pause) (60 min)
+
+**What we're building:** one scheduled workflow with three jobs.
+
+```text
+gate     reads LAB_KEEP_UNTIL; sets skip=true while the date is on or before it
+  │
+destroy  terraform destroy of lab-ephemeral (same state key as the button)
+  │      (only if destroy succeeded)
+sweep    deletes any resource group tagged lifecycle=ephemeral that is still there
+```
+
+**Why two layers:** Terraform destroys what it manages. The sweeper catches what it doesn't: a group you made with `az group create` while testing, a `MC_*` group, a forgotten experiment. The tag you made mandatory is what makes this safe, because the sweeper only touches groups explicitly marked `ephemeral`.
+
+### Step E3.1: Branch and create the file
+
+```powershell
+git switch main
+git pull
+git switch -c ci/nightly-cleanup
+```
+
+Create `.github/workflows/lab-nightly-cleanup.yml` (I also sent it as a file):
+
+```yaml
+name: lab-nightly-cleanup
+
+# Nightly: destroy lab-ephemeral, then sweep any leftover resource groups tagged
+# lifecycle=ephemeral. lab-core (permanent) is never touched.
+#
+# Pause it with a repo variable:  LAB_KEEP_UNTIL = YYYY-MM-DD  (UTC date, inclusive)
+#   gh variable set LAB_KEEP_UNTIL --body "2026-12-01"
+#   gh variable delete LAB_KEEP_UNTIL
+
+on:
+  schedule:
+    - cron: "23 4 * * *" # 04:23 UTC = 23:23 EST / 00:23 EDT
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Sweeper only lists what it would delete (the Terraform destroy still runs)"
+        type: boolean
+        default: true
+
+permissions:
+  id-token: write
+  contents: read
+
+# Share the lock name with terraform-lab-dispatch.yml so the two never run at once.
+concurrency:
+  group: terraform-lab
+  cancel-in-progress: false
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_USE_AZUREAD: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - name: Check LAB_KEEP_UNTIL
+        id: check
+        env:
+          KEEP_UNTIL: ${{ vars.LAB_KEEP_UNTIL }}
+        run: |
+          today=$(date -u +%F)
+          skip=false
+          if [ -n "${KEEP_UNTIL}" ]; then
+            if [[ "${KEEP_UNTIL}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              if [[ ! "${today}" > "${KEEP_UNTIL}" ]]; then
+                skip=true
+              fi
+            else
+              echo "::warning::LAB_KEEP_UNTIL='${KEEP_UNTIL}' is not YYYY-MM-DD; ignoring it and cleaning up."
+            fi
+          fi
+          echo "today=${today} keep_until=${KEEP_UNTIL:-unset} skip=${skip}"
+          echo "skip=${skip}" >> "$GITHUB_OUTPUT"
+
+  destroy:
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform/envs/lab-ephemeral
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: init
+        run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RG }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=lab-ephemeral/terraform.tfstate"
+
+      - name: plan (destroy)
+        run: terraform plan -destroy -input=false -out=tfplan
+
+      - name: apply the saved plan
+        if: github.ref == 'refs/heads/main'
+        run: terraform apply -input=false tfplan
+
+  sweep:
+    # Runs only if the Terraform destroy succeeded, so it never orphans state.
+    needs: [gate, destroy]
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    env:
+      DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Find resource groups tagged lifecycle=ephemeral
+        id: find
+        run: |
+          # Exact match only. A group tagged sweep=skip is left alone.
+          groups=$(az group list --tag lifecycle=ephemeral --query "[?tags.lifecycle=='ephemeral' && tags.sweep!='skip'].name" -o tsv)
+          echo "Candidates:"
+          echo "${groups:-<none>}"
+          {
+            echo "names<<EOF"
+            echo "${groups}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Delete them (or just list, on a dry run)
+        env:
+          NAMES: ${{ steps.find.outputs.names }}
+        run: |
+          if [ -z "${NAMES}" ]; then
+            echo "Nothing to sweep."
+            exit 0
+          fi
+          while read -r rg; do
+            [ -z "${rg}" ] && continue
+            if [ "${DRY_RUN}" = "true" ]; then
+              echo "DRY RUN: would delete ${rg}"
+            else
+              echo "Deleting ${rg}"
+              az group delete --name "${rg}" --yes --no-wait
+            fi
+          done <<< "${NAMES}"
+```
+
+### Step E3.2: Read it back
+
+- `cron: "23 4 * * *"` is **UTC**. That is 11:23 PM Eastern in winter and 12:23 AM in summer. Schedules also drift by several minutes under load. Never rely on an exact time.
+- `schedule` runs on the default branch only, so its OIDC subject is `ref:refs/heads/main`. Your existing federated credential matches, and no `environment:` key is allowed (same rule as before).
+- `concurrency: terraform-lab` is the **same group** as `terraform-lab-dispatch.yml`, so a nightly run can't collide with a button run.
+- `gate` always runs and writes `skip` to `$GITHUB_OUTPUT`. The other jobs read it with `needs.gate.outputs.skip`. A bad `LAB_KEEP_UNTIL` value only warns and cleans up anyway, because failing toward "delete" is the safe direction for cost.
+- `sweep` has `needs: [gate, destroy]`. If the Terraform destroy fails, sweep is skipped, so the sweeper never deletes a group Terraform still has in state.
+- The sweeper matches `tags.lifecycle=='ephemeral'` **exactly** and skips any group tagged `sweep=skip` (your escape hatch for a one-off keeper).
+- `DRY_RUN` is true only on a manual run where you left the checkbox on. A scheduled run has no inputs, so it runs live.
+- Deleting groups needs Contributor on the subscription. The CI identity already has it (it applies `lab-core`), so no new role.
+
+### Step E3.3: Lint, PR, merge
+
+```powershell
+actionlint
+git add .github/workflows
+git commit -m "ci: nightly lab cleanup (destroy lab-ephemeral, sweep ephemeral groups, LAB_KEEP_UNTIL pause)"
+git push -u origin ci/nightly-cleanup
+gh pr create --fill
+gh pr checks --watch
+gh pr merge --squash --delete-branch
+git switch main
+git pull
+```
+
+**You should see:** nothing in the PR checks for this file beyond what runs on every PR. Workflows that only have `schedule` and `workflow_dispatch` triggers do not run on a PR.
+
+### Step E3.4: Test the sweeper safely (dry run first)
+
+Make one group the sweeper should want and one it must leave alone:
+
+```powershell
+az group create --name rg-sweep-test-eph --location eastus --tags project=policy-test lifecycle=ephemeral
+az group create --name rg-sweep-test-keep --location eastus --tags project=policy-test lifecycle=permanent
+gh workflow run lab-nightly-cleanup.yml --ref main -f dry_run=true
+gh run watch
+gh run view --log
+```
+
+**You should see:** `gate` with `skip=false`, `destroy` running (it will plan "No changes" or destroy the VM if it's up), and in `sweep` the candidates list containing **`rg-sweep-test-eph` only** and a line `DRY RUN: would delete rg-sweep-test-eph`. Both groups still exist.
+
+Now a real run:
+
+```powershell
+gh workflow run lab-nightly-cleanup.yml --ref main -f dry_run=false
+gh run watch
+az group list --query "[?starts_with(name,'rg-sweep-test')].{name:name, state:properties.provisioningState}" -o table
+```
+
+**You should see:** `rg-sweep-test-eph` deleting or gone and `rg-sweep-test-keep` untouched. Clean up the keeper:
+
+```powershell
+az group delete --name rg-sweep-test-keep --yes --no-wait
+```
+
+### Step E3.5: Test the pause
+
+```powershell
+$tomorrow = (Get-Date).ToUniversalTime().AddDays(1).ToString('yyyy-MM-dd')
+gh variable set LAB_KEEP_UNTIL --body $tomorrow
+gh workflow run lab-nightly-cleanup.yml --ref main -f dry_run=true
+gh run watch
+```
+
+**You should see:** `gate` printing `skip=true` and the `destroy` and `sweep` jobs shown as **skipped**. Remove the pause:
+
+```powershell
+gh variable delete LAB_KEEP_UNTIL
+```
+
+**How you'll use it:** before a long lab session or a multi-night build, `gh variable set LAB_KEEP_UNTIL --body 2026-12-06`. The date is inclusive and **UTC**. It expires on its own, so you can't forget to turn it off (you could only forget to set it).
+
+### Step E3.6: Check the first real scheduled run
+
+Next morning:
+
+```powershell
+gh run list --workflow lab-nightly-cleanup.yml --limit 3
+```
+
+**You should see:** a run with event `schedule`. If there isn't one, scheduled workflows sometimes start late, and GitHub **disables schedules in public repos after 60 days with no repo activity** (re-enable under Actions). Your repo is public, so keep that in mind over breaks.
+
+**When AKS arrives (Week 4):** the cluster's node group `MC_*` is created by Azure, not Terraform. Check whether your tags flow to it (and whether the `lifecycle` rule denies it) before you build, and let the sweeper delete it if it carries `lifecycle=ephemeral`.
 
 ---
 
@@ -1567,7 +1786,7 @@ Find three things: the parameter that takes the workspace ID, the **roles** the 
 **3. Create a throwaway resource that will be non-compliant**
 
 ```powershell
-az group create --name rg-dine-test --location eastus --tags project=policy-test
+az group create --name rg-dine-test --location eastus --tags project=policy-test lifecycle=ephemeral
 az network nsg create --resource-group rg-dine-test --name nsg-dine-test --location eastus
 ```
 
@@ -1585,7 +1804,7 @@ In `policy-assignments.tf`:
 resource "azurerm_resource_group" "ops" {
   name     = "rg-lab-ops"
   location = var.allowed_locations[0]
-  tags     = { (var.required_tag_name) = "azure-lab" }
+  tags     = { (var.required_tag_name) = "azure-lab", lifecycle = "permanent" }
 }
 
 resource "azurerm_log_analytics_workspace" "lab" {
@@ -1615,7 +1834,7 @@ resource "azurerm_subscription_policy_assignment" "nsg_diag" {
 }
 ```
 
-Apply through the normal PR loop. The `tags` line uses your `required_tag_name` as the key, so `rg-lab-ops` satisfies the tag rule.
+Apply through the normal PR loop. The `tags` line uses your `required_tag_name` as the key and adds `lifecycle = "permanent"`, so `rg-lab-ops` satisfies both tag rules. A Log Analytics workspace at lab volume costs little, but it counts toward the **$10/month permanent total** in ADR 0002. If you'd rather not count it, tag it `ephemeral` and let the nightly job remove it.
 
 **5. Give the assignment's identity its roles (as you, not CI)**
 
@@ -1664,13 +1883,14 @@ Then remove the assignment and workspace in a PR if you don't want them running.
 ## Done when
 
 - [ ] Kubernetes session (Part K) done once guided; you redo it from memory next Monday.
-- [ ] Merging to `main` applies guardrails only; lab is dispatch-only (proved with a real merge).
-- [ ] `ADMIN_SSH_PUBLIC_KEY` repo variable exists and the lab plan works in CI.
+- [ ] Merging to `main` applies `guardrails` and `lab-core` only; `lab-ephemeral` is dispatch-only (proved with a real merge).
+- [ ] `ADMIN_SSH_PUBLIC_KEY` repo variable exists and the `lab-ephemeral` plan works in CI.
+- [ ] ADR 0002 is `accepted`, and every resource group carries `lifecycle` (`az group list` shows no blanks).
 - [ ] `lab-allowed-locations` and `lab-baseline` assignments exist and are enforcing.
-- [ ] You ran all four deny tests (three denied, one allowed).
+- [ ] You ran the deny tests (Tests 1, 1b, 2, 3 denied; Test 4 allowed).
 - [ ] The state storage account shows **Exempt**, and the expiry date is in your calendar.
 - [ ] No leftover test resources: `az group list -o table`.
-- [ ] Overflow, if you got there: `policy-compliance` ran once; `lab/hub-spoke` merged and the lab **destroyed**; Part F done.
+- [ ] Overflow, if you got there: `policy-compliance` ran once; the lab split proved under enforcement and **destroyed**; `lab-nightly-cleanup` dry-run, live run and pause all tested; Part F done.
 
 ## Notes template (add to `LEARNING.md`, same format as Week 1)
 
@@ -1694,7 +1914,7 @@ Prompts to jog your memory:
 ## If you finish early (stretch goals)
 
 1. **`Modify` effect.** Assign the built-in "Inherit a tag from the resource group if missing". Same identity-and-roles pattern as G2, with `Tag Contributor`.
-2. **Refactor into a module.** You said you want to try modules in later labs. Move the policy files into `terraform/modules/policy-baseline` with inputs `allowed_locations`, `required_tag_name`, `enforce`, and call it from `envs/guardrails`.
+2. **A fourth module.** You have `tags`, `resource-group` and `linux-vm`. Next candidates: `policy-baseline` (inputs `allowed_locations`, `required_tag_name`, `enforce`, called from `envs/guardrails`) or `vnet` once Week 3's private DNS makes the network code repeat.
 3. **Try `Audit` via parameter.** Override the custom initiative member's `effect` to `Audit` through `parameter_values`, apply, and watch a storage creation succeed but show as non-compliant.
 
 ---
@@ -1718,7 +1938,12 @@ Prompts to jog your memory:
 | `--query` returns nothing | JMESPath is case-sensitive | `appId`, not `appID`; `id`, not `Id` |
 | Updating the state storage account (even a tag) is denied | The custom rule is enforced and the account has public network access on | Exemption (Part D.3), or don't touch the account |
 | Guardrails plan: `No value for required variable tfstate_storage_account` | The `TF_VAR_` lines or your `terraform.tfvars` entries are missing | Step D.3.1 |
-| `terraform init` fails in the dispatch workflow | `-backend-config` flags differ from `terraform.yml` | Copy the `init` block from `terraform.yml`, changing only `key=lab/terraform.tfstate` |
+| `terraform init` fails in the dispatch workflow | `-backend-config` flags differ from `terraform.yml` | Copy the `init` block from `terraform.yml`, changing only the key (`lab-ephemeral/terraform.tfstate`) |
+| `az group create` denied with a valid `project` tag | `lifecycle` missing or not `ephemeral`/`permanent` | Add `lifecycle=ephemeral` (or `permanent`) |
+| `lab-ephemeral` plan fails: subnet not found | `lab-core` isn't applied yet (the data source looks up its subnet) | Merge and apply `lab-core` first |
+| Nightly cleanup didn't run | Schedules start late, run only from `main`, and public repos get them disabled after 60 days of inactivity | `gh run list --workflow lab-nightly-cleanup.yml`; re-enable under Actions if needed |
+| Nightly cleanup ran when you wanted the lab up | `LAB_KEEP_UNTIL` unset, or set to a date in the past (it's UTC) | `gh variable set LAB_KEEP_UNTIL --body <YYYY-MM-DD>` |
+| Sweeper deleted nothing | Group isn't tagged exactly `lifecycle=ephemeral`, or has `sweep=skip` | `az group show --name <rg> --query tags` |
 | `gh` or `az` argument loses its quotes | PowerShell 5.1 native-arg quoting | Pipe JSON via stdin; put quotes around `"-backend-config=backend.hcl"` |
 
 ### Emergency brake: policy is blocking something it shouldn't
@@ -1760,6 +1985,9 @@ gh workflow run <file.yml> --ref main -f <input>=<value>
 gh run list --limit 3
 gh run watch
 gh run view --log
+gh workflow run lab-nightly-cleanup.yml --ref main -f dry_run=true
+gh variable set LAB_KEEP_UNTIL --body 2026-12-06   # pause nightly cleanup (UTC, inclusive)
+gh variable delete LAB_KEEP_UNTIL
 
 # Policy
 az policy definition list --query "[?displayName=='<name>'].name | [0]" -o tsv
