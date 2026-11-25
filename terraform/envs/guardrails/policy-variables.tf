@@ -13,5 +13,5 @@ variable "required_tag_names" {
 variable "policy_enforce" {
   type        = bool
   description = "false = report only (DoNotEnforce), true = enforce (Deny)"
-  default     = false
+  default     = true
 }
