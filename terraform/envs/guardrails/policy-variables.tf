@@ -15,3 +15,12 @@ variable "policy_enforce" {
   description = "false = report only (DoNotEnforce), true = enforce (Deny)"
   default     = true
 }
+
+variable "tfstate_resource_group" {
+  description = "Name of the resource group for storing Terraform state."
+  type        = string
+}
+variable "tfstate_storage_account" {
+  description = "Name of the storage account for storing Terraform state."
+  type        = string
+}
