@@ -1,0 +1,33 @@
+name: policy-compliance
+
+on: 
+  workflow_dispatch:
+  schedule:
+    - cron: "17 12 * * 1" # every Monday at 12:17 UTC
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Compliance by assignment
+        run: >
+          az policy state summarize
+          -- query "policyAssignments[].{assignment:policyAssignmentId, nonCompliance:results.nonCompliantResources}"
+          - o table
+
+      - name: Non-compliant resources
+        run: >
+          az policy state list
+          --filter "complianceState eq 'NonCompliant'"
+          --query "[].{resource:resourceId, assignment:policyAssignmentName}"
+          -o table
