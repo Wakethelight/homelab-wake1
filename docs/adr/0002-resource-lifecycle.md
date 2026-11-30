@@ -1,7 +1,8 @@
 # ADR 0002: Resource lifecycle (ephemeral vs permanent)
 
-- **Status:** accepted (the thresholds in "Decision 4" need your confirmation)
+- **Status:** accepted (thresholds in "Decision 4" confirmed: about $5/month per resource, about $10/month total)
 - **Date:** 2026-11-23
+- **Updated:** 2026-11-30 (Week 3: private endpoint and private DNS zone classified; cleanup built; open questions answered)
 
 ## Context
 
@@ -20,7 +21,7 @@ The lab has a $50 monthly budget and runs things that bill by the hour (VMs, lat
    - If it has an idle cost, it is `permanent` only when that cost is **at most about $5 a month**, **and** the total of all permanent idle costs stays **at most about $10 a month** (20% of the budget).
    - Anything else is `ephemeral`.
    - Anything that something else always needs (the state storage account) is `permanent` regardless.
-5. **Cleanup:** a scheduled workflow destroys `envs/lab-ephemeral`. A backstop job deletes any resource group tagged `lifecycle=ephemeral` that Terraform doesn't know about (test groups created with the CLI). Both are still to be built.
+5. **Cleanup:** `lab-nightly-cleanup.yml` destroys `envs/lab-ephemeral` every night, then a backstop job deletes any resource group tagged `lifecycle=ephemeral` (and not `sweep=skip`) that Terraform doesn't know about (test groups created with the CLI). The repo variable `LAB_KEEP_UNTIL` (UTC date) pauses both.
 
 ## Classification table
 
@@ -32,10 +33,11 @@ Fill the last column from the Azure pricing calculator for your region. I haven'
 | VNet peering | No hourly charge; data transfer is billed | permanent | |
 | Terraform state storage account | Small | permanent (needed by CI) | |
 | Log Analytics workspace | Billed on data ingested | permanent while volume is tiny | |
-| Private DNS zone | Small monthly fee per zone | permanent (decide when you add them) | |
+| Private DNS zone and its VNet links | Small monthly fee per zone, plus queries | permanent (added Week 3) | |
 | Test VM | Compute + disk | ephemeral | |
 | NVA as a small Linux VM | Compute + disk (+ public IP if any) | ephemeral by default; see open questions | |
-| Private endpoint | Hourly charge | decide with the threshold | |
+| Private endpoint | Hourly charge, so over the $5 cap if left on all month | ephemeral (decided Week 3) | |
+| Storage account that only exists to sit behind a private endpoint | Near zero when empty | ephemeral (it is useless without its endpoint, and lives in the same group) | |
 | Azure Firewall, Bastion, APIM, AKS | Large | ephemeral, always | |
 
 ## Consequences
@@ -47,6 +49,9 @@ Fill the last column from the Azure pricing calculator for your region. I haven'
 
 ## Open questions
 
-- Are $5 per resource and $10 total the right numbers?
 - What kind of NVA will we use? A small VM is ephemeral by default. If the idle cost (stopped VM, disk, fixed IP) lands under the threshold, it could be permanent but powered off.
-- Scheduled destroy: Friday night or nightly? Should a pause variable (`LAB_KEEP_UNTIL`) skip it?
+
+## Answered
+
+- Thresholds: $5 per resource and $10 total were accepted.
+- Scheduled destroy: nightly, with a `LAB_KEEP_UNTIL` pause. Built in Week 2.

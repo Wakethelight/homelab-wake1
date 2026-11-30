@@ -1,4 +1,4 @@
-# Guardrails live in their own state so `terraform destroy` in envs/lab never removes them.
+# Guardrails live in their own state so a destroy of envs/lab-ephemeral never removes them.
 
 data "azurerm_subscription" "current" {}
 

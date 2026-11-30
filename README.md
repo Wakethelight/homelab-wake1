@@ -10,9 +10,11 @@ Learning and reference only. Nothing here is connected to, or copied into, any w
 |---|---|
 | Build the Pi lab (Week 0) | [docs/pi-lab.md](docs/pi-lab.md) |
 | See the 14-week plan | [ROADMAP.md](ROADMAP.md) |
-| Do this week's work | [docs/week-01.md](docs/week-01.md) |
+| Do this week's work | [docs/week-03.md](docs/week-03.md) (Weeks 1 and 2: [week-01](docs/week-01.md), [week-02](docs/week-02.md)) |
 | Log what I learned | [LEARNING.md](LEARNING.md) |
 | See why the network looks the way it does | [docs/adr/0001-pi-lab-network.md](docs/adr/0001-pi-lab-network.md) |
+| See what is permanent vs ephemeral in Azure, and why | [docs/adr/0002-resource-lifecycle.md](docs/adr/0002-resource-lifecycle.md) |
+| Troubleshoot "I can't reach X" in Azure | [docs/runbooks/cant-reach-x.md](docs/runbooks/cant-reach-x.md) |
 
 ## Hardware
 
@@ -35,26 +37,30 @@ Nothing overlaps, so the home lab and Azure can be joined later (VPN, Arc, peeri
 | 10.50.0.0/24 | Pi lab LAN |
 | 10.42.0.0/16, 10.43.0.0/16 | K3s pods / services (defaults) |
 | 10.60.0.0/16 | Azure hub VNet |
-| 10.61.0.0/16, 10.62.0.0/16 | Azure spoke VNets |
+| 10.61.0.0/16, 10.62.0.0/16 | Azure spoke VNets (spoke 1 in use: `10.61.1.0/24` workloads, `10.61.2.0/24` private endpoints) |
 | 10.244.0.0/16 | AKS Azure CNI Overlay pod CIDR (default) |
 
 ## Repo layout
 
 ```
 azure-lab/
-├─ docs/                 runbooks, weekly checklists, ADRs
+├─ docs/                 weekly guides, ADRs, runbooks
 ├─ pi/                   configs + scripts that run ON the Pis (gateway/, scripts/)
-├─ scripts/              PowerShell helpers that run on your Windows PC
+├─ scripts/              PowerShell helpers for your Windows PC (vm/ holds scripts run on the Azure VM)
 ├─ k8s/                  manifests (smoke tests now; Lab Console chart later)
-├─ terraform/envs/
-│  ├─ guardrails/        persistent: budget alerts (never destroyed)
-│  └─ lab/               ephemeral: networks, VMs, AKS... (destroyed after each session)
-└─ .github/              weekly-issue reminder + Terraform CI (example, enabled in Week 1)
+├─ terraform/
+│  ├─ modules/           tags, resource-group, linux-vm
+│  ├─ policies/          custom policy definitions as JSON
+│  └─ envs/
+│     ├─ guardrails/     permanent: budget and Azure Policy (applied on merge)
+│     ├─ lab-core/       permanent: hub/spoke network, private DNS (applied on merge)
+│     └─ lab-ephemeral/  ephemeral: VM, private endpoints, later AKS (manual apply, destroyed nightly)
+└─ .github/              weekly-issue reminder, Terraform CI, manual lab dispatch, nightly cleanup, policy report
 ```
 
 ## Ground rules
 
 - **No secrets in git.** Tokens, kubeconfigs, `*.tfvars`, `backend.hcl` are in `.gitignore`. Use SOPS + age for anything that must be committed.
-- **Cost:** a budget alert is the first Azure resource you create. Destroy `terraform/envs/lab` at the end of every session.
+- **Cost:** a budget alert is the first Azure resource you create. Anything with an hourly meter goes in `terraform/envs/lab-ephemeral`, which a nightly workflow destroys (ADR 0002). Pause that with the `LAB_KEEP_UNTIL` repo variable (UTC date) only when you mean to.
 - **Pin versions** (providers, charts, K3s) once something works.
 - **Commit weekly** and write a short entry in `LEARNING.md`. That log is the proof you're growing.

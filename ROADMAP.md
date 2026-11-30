@@ -17,6 +17,15 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 - Weekends are off. One optional catch-up hour.
 - The GitHub workflow opens a "Week of ..." issue every Monday and notifies you.
 - **Every `docs/week-NN.md` includes a Monday Kubernetes session** (30 to 60 minutes). The plan by week is in the table below. On a light or holiday week, the 30-minute version is the whole commitment.
+- **Every week doc marks each part core or overflow.** Core is the week. Overflow may slide into next week without guilt.
+
+## How the Azure side is laid out (since Week 2)
+
+- `terraform/envs/guardrails`: policy and budget. Applied on merge, never destroyed.
+- `terraform/envs/lab-core`: **permanent** network (hub, spoke, private DNS zones). Applied on merge.
+- `terraform/envs/lab-ephemeral`: **ephemeral** things that bill by the hour (test VM, private endpoints, later AKS). Applied by hand with the `terraform-lab-dispatch` workflow and destroyed every night by `lab-nightly-cleanup`.
+- Every resource group carries `lifecycle = ephemeral | permanent`, enforced by Azure Policy. Classification rule and numbers are in [ADR 0002](docs/adr/0002-resource-lifecycle.md): permanent only if idle cost is about $5/month or less each and about $10/month in total.
+- Pause the nightly destroy with the repo variable `LAB_KEEP_UNTIL` (UTC date). The job runs at 04:23 UTC, which is the previous evening in US Eastern, so to keep the lab through the night of local date D, set it to D+1.
 
 ## Calendar
 
@@ -24,7 +33,7 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 |---|---|---|---|
 | 0 | Fri Nov 13 | Build the Pi lab (gateway + 3-node HA K3s) | |
 | 1 | Mon Nov 16 | Azure foundation: state, budget, OIDC, CI, hub-spoke | |
-| 2 | Mon Nov 23 | Azure Policy as code *(Thanksgiving week: go light)* | |
+| 2 | Mon Nov 23 | Azure Policy as code, lifecycle model, lab split *(Thanksgiving week: go light)* | |
 | 3 | Mon Nov 30 | Private Link + private DNS break/fix | Applied Skill (networking) |
 | 4 | Mon Dec 7 | Private AKS in Terraform | |
 | 5 | Mon Dec 14 | AKS security + Azure OpenAI basics | |
@@ -46,7 +55,7 @@ One session per week, so the commands stay in your hands while the Azure work mo
 |---|---|---|
 | 1 | Drills 1-5: Deployment + Service, requests/limits, NetworkPolicy, drain, output formatting | done |
 | 2 | Generate YAML with `$do` and `k explain`; namespaces (create vs use); jsonpath and custom-columns reps; rollout and undo | [docs/week-02.md](docs/week-02.md) Part K |
-| 3 | Services, DNS and Endpoints: CoreDNS lookups from a pod, break and fix a Service selector, a NetworkPolicy that still allows DNS | Private Link + private DNS break/fix |
+| 3 | Services, DNS and Endpoints: CoreDNS lookups from a pod, break and fix a Service selector, a NetworkPolicy that still allows DNS. Overflow: ConfigMap, Secret and CronJob with a real purpose | [docs/week-03.md](docs/week-03.md) Part K. Pairs with Private Link + private DNS break/fix |
 | 4 | **Timed replays begin:** Weeks 1-2 drills on a 20-minute clock, then troubleshooting 1 (Pending, ImagePullBackOff, CrashLoopBackOff) | Private AKS |
 | 5 | RBAC and ServiceAccounts: Role/RoleBinding, `auth can-i`, a read-only identity | AKS RBAC, Gatekeeper |
 | 6 | Helm as a consumer (see Weeks 6-7 below) | Helm |
@@ -65,18 +74,23 @@ Troubleshooting has historically been the heaviest CKA domain, so most timed ses
 Runbook: [docs/pi-lab.md](docs/pi-lab.md). Done when all 4 Pis are up, the cluster has 3 Ready servers booted from SSD, `kubectl` works from your PC, and the fsync test passes on all three drives.
 
 ### Week 1: Azure foundation (Nov 16-22)
-Checklist: [docs/week-01.md](docs/week-01.md). Remote state, budget alerts, GitHub OIDC with no stored secrets, Terraform CI on pull requests, hub-spoke with NSG and UDR.
+Checklist: [docs/week-01.md](docs/week-01.md). Remote state, budget alerts, GitHub OIDC with no stored secrets, Terraform CI on pull requests, hub-spoke with NSG and UDR. (In Week 2 the single `envs/lab` folder was split into `lab-core` and `lab-ephemeral`.)
 
-### Week 2: Azure Policy as code
-- Custom definition: deny public network access on storage accounts.
-- Group it into an initiative; assign it with Terraform.
-- DeployIfNotExists policy for diagnostic settings; run a remediation task.
-- Assign the NIST SP 800-53 Rev. 5 built-in initiative in audit mode and read the compliance results.
+### Week 2: Azure Policy as code (Nov 23-29)
+Guide: [docs/week-02.md](docs/week-02.md) and [docs/week-02-lifecycle-modules.md](docs/week-02-lifecycle-modules.md). Shipped:
+- Manual `terraform-lab-dispatch` workflow; the lab split into `lab-core` (permanent) and `lab-ephemeral`; modules `tags`, `resource-group`, `linux-vm`; ADR 0002.
+- Policy as code in `envs/guardrails`: Allowed locations, a custom "deny public network access on storage" definition, a custom `lifecycle` tag rule on resource groups, and the `lab-baseline` initiative (4 members), enforcing, with an expiring exemption for the state account.
+- `lab-nightly-cleanup` (destroy plus tag sweeper, `LAB_KEEP_UNTIL` pause) and a weekly `policy-compliance` report.
+- NIST SP 800-53 Rev. 5 assigned in audit mode (G1).
+- Not done, carried over: DeployIfNotExists diagnostic settings plus a remediation task (G2).
 
-### Week 3: Private Link and private DNS
-- Storage account with a private endpoint. Unlink the private DNS zone on purpose and diagnose with `nslookup` from a spoke VM.
-- Write the runbook "Can't reach X: the checks I run in order."
-- Check Microsoft Learn Applied Skills for the Azure virtual networking skill; confirm its current name and price, then take it.
+### Week 3: Private Link and private DNS (Nov 30-Dec 6)
+Guide: [docs/week-03.md](docs/week-03.md).
+- **Permanent (`lab-core`):** a private-endpoint subnet, the `privatelink.blob.core.windows.net` zone, and links to the hub and spoke VNets.
+- **Ephemeral (`lab-ephemeral`):** a storage account with public access disabled (the policy requires it) and a private endpoint with a DNS zone group.
+- Prove it from the spoke VM, then break it three ways (unlink the zone, delete the record, reject the connection) and diagnose each. Write the runbook "Can't reach X: the checks I run in order" ([docs/runbooks/cant-reach-x.md](docs/runbooks/cant-reach-x.md)).
+- The state account's exemption (expires 2027-03-01) is **not** replaced by a private endpoint this week: CI and the nightly cleanup reach state over the public internet. Friday's ADR records the decision; see Week 14.
+- Applied Skills: "Configure secure access to your workloads using Azure networking" (virtual networks, routing, DNS zones, NSGs, Azure Firewall; live lab, 72 hours between launches). Confirm the current price before booking.
 
 ### Weeks 4-5: AKS and security
 - W4: private AKS in Terraform: Azure CNI Overlay, workload identity, Entra ID RBAC, ACR behind a private endpoint, UDR to a firewall/NVA.
@@ -100,6 +114,7 @@ Sit the exam. Retro in `LEARNING.md`.
 - W12: APIM in front of Azure OpenAI: token limits, logging, chargeback. Check what's available in your target cloud and impact level before designing anything for work.
 - W13: "Explain this failure" button in the Console: send pod events and logs, secrets redacted first, through APIM; show the diagnosis. Optional: private RAG with Azure AI Search.
 - W14: Azure Arc connect the Pi cluster, apply Policy for Kubernetes and GitOps (Flux) to it from Azure. restic backups to Blob. Choose the next credential: CKS, SC-500 or AZ-500 (check the exam pages for how they relate), AZ-700, or Terraform Associate.
+- W14 also: act on the Week 3 state-account ADR before the exemption expires on 2027-03-01 (extend it, or give CI a private path).
 
 ## Credentials: practical notes
 

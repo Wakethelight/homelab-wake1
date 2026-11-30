@@ -10,7 +10,8 @@
 
 param(
   # Regex. Existing week issues whose title matches get their body rewritten from this script
-  # (this resets their checkboxes). Example: -UpdateOnly '^Week 2 '
+  # (this resets their checkboxes). Example: -UpdateOnly '^Week 3 '
+  # Do not match weeks you have already ticked off, or their checkboxes reset too.
   [string]$UpdateOnly = ''
 )
 
@@ -42,20 +43,24 @@ $weeks = @(
       'Tue: Terraform state storage + az CLI login',
       'Wed: GitHub OIDC federated credentials (no stored secrets)',
       'Thu: budget guardrail applied; Terraform CI on pull requests',
-      'Fri: hub-spoke + NSG + UDR; verify effective routes; destroy lab env') },
+      'Fri: hub-spoke + NSG + UDR; verify effective routes (Week 2 later split this env into lab-core and lab-ephemeral)') },
   @{ Phase = 'Phase 1 - Azure foundation'; Title = 'Week 2 (Nov 23-29): Azure Policy as code'; Items = @(
       'Mon: K8s session (30 min min): generate YAML, namespaces, jsonpath reps (docs/week-02.md Part K)',
-      'Tue: CI: lab apply/destroy manual, SSH key variable, policy role for CI',
-      'Wed-Thu: policy assignment in audit mode; custom policy (deny public network access on storage); initiative',
+      'Tue: CI: lab-ephemeral is manual-only (terraform-lab-dispatch.yml), SSH key variable, policy role for CI',
+      'Wed-Thu: policy assignment in audit mode; custom policy (deny public network access on storage); lab-baseline initiative',
+      'Add-on: lifecycle tag on every resource group; modules tags, resource-group, linux-vm; lab split into lab-core and lab-ephemeral; ADR 0002',
       'Fri: enforce, deny tests, exemption with expiry for the state account',
-      'Overflow: DeployIfNotExists diagnostic settings + remediation task; NIST 800-53 Rev. 5 audit; merge lab/hub-spoke',
+      'Overflow: lab-nightly-cleanup (destroy + sweeper + LAB_KEEP_UNTIL); NIST 800-53 Rev. 5 audit (G1); DeployIfNotExists + remediation (G2, carried to a later week)',
       'Thanksgiving week: go light' ) },
   @{ Phase = 'Phase 1 - Azure foundation'; Title = 'Week 3 (Nov 30-Dec 6): Private Link and private DNS'; Items = @(
-      'Mon: K8s session (30 min min): Services, DNS and Endpoints; CoreDNS lookups, break/fix a selector',
-      'Storage private endpoint + private DNS zone',
-      'Break the DNS link on purpose; diagnose with nslookup',
-      'Runbook: Cannot reach X, the checks I run in order',
-      'Applied Skill for Azure virtual networking (verify name + price)') },
+      'Mon (core): K8s session (30 min min): Services, DNS and Endpoints; CoreDNS lookups, break/fix a selector, NetworkPolicy that allows DNS (docs/week-03.md Part K)',
+      'Mon (core): setup PR: ROADMAP, README, ADR 0002 and this script updated for lab-core / lab-ephemeral',
+      'Tue (core): lab-core PR: private endpoint subnet, privatelink.blob zone, VNet links (permanent); merge and confirm the apply',
+      'Wed (core): lab-ephemeral PR: storage account (public access off) + private endpoint; press the apply button; prove resolution and reachability from the spoke VM',
+      'Thu (core): break it three ways (unlink zone, delete record, reject connection) and diagnose each; run Invoke-LabChecks.ps1 before every commit',
+      'Fri (core): runbook Cannot reach X, the checks I run in order; ADR 0003 on the state account; LEARNING.md entry',
+      'Overflow: Part K Drill 12 (ConfigMap, Secret, CronJob with a purpose); lab-pulse CronJob to Discord or ntfy; ADR 0002 price column; Applied Skill (Configure secure access to your workloads using Azure networking; verify price; 72 hours between lab launches)',
+      'End of week: az group list shows no rg-lab-eph-* left; LAB_KEEP_UNTIL unset') },
   @{ Phase = 'Phase 2 - AKS and security'; Title = 'Week 4 (Dec 7-13): Private AKS in Terraform'; Items = @(
       'Mon: K8s session: timed replays of Week 1-2 drills, then troubleshooting 1',
       'Azure CNI Overlay, workload identity, Entra RBAC',
@@ -137,7 +142,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not list issues.' }
 
 foreach ($w in $weeks) {
   $list = ($w.Items | ForEach-Object { "- [ ] $_" }) -join "`n"
-  $body = "Details: see ROADMAP.md in the repo.`n`n$list`n`n**Friday review:** what shipped / what broke / what's next, then add it to LEARNING.md."
+  $body = "Details: see ROADMAP.md and the matching docs/week-NN.md in the repo.`n`n$list`n`n**Friday review:** what shipped / what broke / what's next, then add it to LEARNING.md."
   $match = $existingIssues | Where-Object { $_.title -eq $w.Title } | Select-Object -First 1
 
   if ($match) {
