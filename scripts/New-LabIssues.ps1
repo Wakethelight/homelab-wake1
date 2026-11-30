@@ -121,7 +121,10 @@ $weeks = @(
 )
 
 # ---- Milestones: create any that are missing ---------------------------------------------------
-$existingMs = @(gh api "repos/$repo/milestones?state=all&per_page=100" | ConvertFrom-Json)
+# PS 5.1: ConvertFrom-Json hands back an array as ONE object. Put it in a variable first, then
+# enumerate it with foreach, so every element is a separate issue/milestone.
+$msJson = gh api "repos/$repo/milestones?state=all&per_page=100" | ConvertFrom-Json
+$existingMs = @(foreach ($m in $msJson) { $m })
 if ($LASTEXITCODE -ne 0) { throw 'Could not list milestones.' }
 
 foreach ($p in $phases.GetEnumerator()) {
@@ -137,7 +140,8 @@ foreach ($p in $phases.GetEnumerator()) {
 }
 
 # ---- Issues: reuse by title, create the rest, make sure each has its milestone -----------------
-$existingIssues = @(gh issue list --state all --limit 200 --json number,title | ConvertFrom-Json)
+$issueJson = gh issue list --state all --limit 200 --json number,title | ConvertFrom-Json
+$existingIssues = @(foreach ($i in $issueJson) { $i })
 if ($LASTEXITCODE -ne 0) { throw 'Could not list issues.' }
 
 foreach ($w in $weeks) {
