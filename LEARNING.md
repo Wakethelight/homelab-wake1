@@ -106,10 +106,21 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - **Shipped:**
 - deployed a new yaml for the lab dispatch
 - deployed the new lab-region-enforcement policy
+- deployed the lab nightly cleanup 
+- deployed the NIST SP 800-53 Rev 5 in audit mode (G1) (Did NOT do G2)
+- deployed the lab split. 
+- deployed the week 02 lifecycle modules
+
 - **Broke (and how I found it):**
+- the job for checking the terraform in a PR to main seems to be failing during the fmt stage if it is not already formatted. the only real fix atm so far is I have to format myself. I wonder if there is a way for it to do the fmt and pass every time, so it fixes the files if the format is slightly off. 
+- recognized that the vars for one of the yamls we created wasnt going to work because the tf vars. 
 - **Learned:**
 - practiced the namespace creation , switching context, doing doing the deploy as part of drill 6
 - drill 7 took me a time or 2 for the job and cronjob, but that is just because of typos. dont really know the purpose though of the cronjob and job and why I would use them/create them. I also need to have more understanding and real world practice of config map and secrets, what they are used for, and how they tie into deployments/pods/etc. but I did do each of the steps just fine. 
 - create ns creates the namespace. set-context --namespace sets your current context for what namespace you will be working in. essentiially you do it to change your current namespace to whatever namespace you want to default into, such as w2 from this week. the -n is used to specify a namespace to do things in based on the current command. such as k get pods -n rocketchat will get pods in the rocketchat namespace.
+- did a little of the azure policy work, and it was intersting learning the ways it all binds together. I still need to get more familiar with its uses, and how I can grouop them up or how to do it in a more enterprise like manner. 
 - **Commands I looked up twice:**
+- still need to get a lot more familiar with kubernetes. more to follow. Just need reps for a few weeks I think. 
 - **Next week:** Private Liink and Private DNS (week 3)
+- **NOTES**
+- I think I want to see if I can squeeze in a discord bot or something very soon, or atleast something each week that I can deploy for home that I can see and use to either interact with my lab, or interact with my learning, or just something that is cool and useful for my tech life. I want suggestions on this if possible so we can kind of use our imagination. my wife and I both like tech, but im not good about going out and learning or finding new things or ways I can improve my life/etc. 
