@@ -1,6 +1,6 @@
 # ADR 0002: Resource lifecycle (ephemeral vs permanent)
 
-- **Status:** acceppted (the thresholds in "Decision 4" need your confirmation)
+- **Status:** accepted (the thresholds in "Decision 4" need your confirmation)
 - **Date:** 2026-11-23
 
 ## Context
