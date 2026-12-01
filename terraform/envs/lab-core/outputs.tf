@@ -26,3 +26,13 @@ output "spoke1_app_subnet_id" {
   description = "Subnet ID for spoke 1 workloads."
   value       = azurerm_subnet.spoke1_app.id
 }
+
+output "spoke1_pe_subnet_name" {
+  description = "Subnet for spoke 1 PE."
+  value       = azurerm_subnet.spoke1_pe.name
+}
+
+output "private_dns_zone_name" {
+  description = "Private DNS zone name."
+  value       = azurerm_private_dns_zone.blob.name
+}

@@ -35,6 +35,13 @@ resource "azurerm_subnet" "spoke1_app" {
   address_prefixes     = ["10.61.1.0/24"]
 }
 
+resource "azurerm_subnet" "spoke1_pe" {
+  name                              = "snet-spoke1-pe"
+  resource_group_name               = module.rg_net.name
+  virtual_network_name              = azurerm_virtual_network.spoke1.name
+  address_prefixes                  = ["10.61.2.0/24"]
+  private_endpoint_network_policies = "Disabled"
+}
 # ---- Peering: it is two one-way links; both must exist --------------------------------------
 resource "azurerm_virtual_network_peering" "hub_to_spoke1" {
   name                         = "hub-to-spoke1"
