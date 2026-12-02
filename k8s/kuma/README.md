@@ -24,10 +24,10 @@ cd ~/homelab-wake1 && git pull
 |---|---|---|---|
 | pi-node1 SSH | TCP Port | 10.50.0.11 | 22 |
 | pi-node2 SSH | TCP Port | 10.50.0.12 | 22 |
-| pi-node3 SSH | TCP Port | <node3 IP> | 22 |
+| pi-node3 SSH | TCP Port | 10.50.0.13 | 22 |
 | pi-gw SSH | TCP Port | 10.50.0.1 | 22 |
 | K3s API (node2) | TCP Port | 10.50.0.12 | 6443 |
-| K3s API (node3) | TCP Port | <node3 IP> | 6443 |
+| K3s API (node3) | TCP Port | 10.50.0.13 | 6443 |
 
 4. Status Pages: create slug `lab`, add the monitors.
 
