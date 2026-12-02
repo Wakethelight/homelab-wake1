@@ -21,11 +21,6 @@ module "rg_compute" {
 
 # The contract with lab-core: these names must match what lab-core creates (see its outputs.tf).
 # A rename there breaks the plan here, loudly. That is the point of looking things up by name.
-data "azurerm_subnet" "spoke1_app" {
-  name                 = "snet-spoke1-app"
-  virtual_network_name = "vnet-spoke1"
-  resource_group_name  = "rg-lab-core-net"
-}
 
 module "vm_spoke1_test" {
   source = "../../modules/linux-vm"

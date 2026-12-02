@@ -19,3 +19,9 @@ variable "admin_ssh_public_key" {
   description = "Full public key line for the test VM's admin user. In CI this comes from the ADMIN_SSH_PUBLIC_KEY repo variable."
   type        = string
 }
+
+variable "project" {
+  description = "Project name."
+  type        = string
+  default     = "ephwake"
+}
