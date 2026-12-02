@@ -118,9 +118,9 @@ Deleted links, deleted records, rejected connections and policy changes all show
 
 | Break | What I did | Check that found it | What DNS said | What TCP/HTTPS did | Fix |
 |---|---|---|---|---|---|
-| 1. Unlink the zone | `az network private-dns link vnet delete ... link-spoke1` | | | | |
-| 2. Delete the A record | `az network private-dns record-set a delete ...` | | | | |
-| 3. Reject the endpoint connection | `az network private-endpoint-connection reject ...` | | | | |
+| 1. Unlink the zone | `az network private-dns link vnet delete ... link-spoke1` | name resolution? | DNS still showed the correct name, but the IP was public |  it timed out/failed with HTTP code 000| redeploy terraform to fix the link to spoke1|
+| 2. Delete the A record | `az network private-dns record-set a delete ...` | doing a dns check, the server couldnt fine the SA. NXDomain | server can't find saephwakelabpl1.blob.core.windows.net: NXDOMAIN | 443 faiiled and HTTP code 000 | need to re-add the A record to dns |
+| 3. Reject the endpoint connection | `az network private-endpoint-connection reject ...` | connection is being rejected | | | az network private-endpoint-connection approve --id $pec --description "fixed" |
 
 ## The same order inside Kubernetes
 

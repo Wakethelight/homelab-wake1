@@ -1,0 +1,31 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: lab-pulse
+  namespace: pulse
+spec:
+  schedule: "0 13 * * *"          # 13:00 UTC, which is 08:00 Eastern (09:00 in summer)
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: curl
+              image: curlimages/curl:8.10.1
+              envFrom:
+                - configMapRef:
+                    name: lab-pulse
+              env:
+                - name: URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: lab-pulse
+                      key: url
+              command: ["sh", "-c"]
+              args:
+                - >
+                  curl -fsS -m 10 -H "Content-Type: application/json"
+                  -d "{\"content\": \"$msg\"}" "$URL"

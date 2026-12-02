@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-pulse
+  namespace: pulse
+data:
+  msg: "lab-pulse: the homelab is alive"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-digest
+  namespace: pulse
+data:
+  EXPECTED: "3"
+  DASHBOARD_URL: "(dashboard link coming soon)"

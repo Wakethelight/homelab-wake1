@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: lab-digest
+  namespace: pulse
+spec:
+  schedule: "0 12 * * *"        # 12:00 UTC = 07:00 Eastern in winter, 08:00 in summer
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          serviceAccountName: pulse-reader
+          restartPolicy: Never
+          containers:
+            - name: digest
+              image: alpine/k8s:1.37.2
+              command: ["sh", "/scripts/digest.sh"]
+              envFrom:
+                - configMapRef:
+                    name: lab-digest
+              env:
+                - name: URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: lab-pulse
+                      key: url
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+          volumes:
+            - name: script
+              configMap:
+                name: lab-digest-script
