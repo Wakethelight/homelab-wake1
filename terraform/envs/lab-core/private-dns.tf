@@ -8,12 +8,7 @@ resource "azurerm_private_dns_zone" "blob" {
 }
 
 # A zone only answers VNets that are LINKED to it. No link, no private answer.
-locals {
-  blob_zone_links = {
-    hub    = azurerm_virtual_network.hub.id
-    spoke1 = azurerm_virtual_network.spoke1.id
-  }
-}
+
 
 resource "azurerm_private_dns_zone_virtual_network_link" "blob" {
   for_each = local.blob_zone_links
