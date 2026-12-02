@@ -138,8 +138,16 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 
 ### What I built
 
-- lab-core: built the private dns zone and linked it to the vnets.
-- lab-ephemeral: we added an epehemeral storage account and a private endpoint attached to said storage account. 
+**Core (Terraform)**
+- lab-core: built the private DNS zone and linked it to the VNets.
+- lab-ephemeral: added an ephemeral storage account and a private endpoint attached to it.
+
+**Overflow (Kubernetes and home lab)**
+- Discord webhook posts from the cluster: a `lab-pulse` CronJob (Secret for the webhook URL, ConfigMap for the message) and a daily `lab-digest` CronJob that reports node and pod status with a dashboard link.
+- The digest runs as a read-only ServiceAccount (ClusterRole: get/list on nodes and pods) using `alpine/k8s:1.37.2`. It counts "N of EXPECTED nodes", so a missing node shows up.
+- Uptime Kuma 2.5.11 in the `kuma` namespace: Deployment (Recreate), PVC for `/app/data`, SQLite, Service and a Traefik Ingress. Alerts go to a separate `#lab-alerts` Discord channel and webhook, configured in Kuma's UI.
+- A name instead of an IP: `kuma.lab.internal`, via a dnsmasq `host-record` on pi-gw plus Tailscale split DNS (`lab.internal` to `10.50.0.1`).
+- Everything lives in the repo (`k8s/pulse`, `k8s/kuma`, `pi/gateway/lab.conf`) and is applied with idempotent `apply.sh` scripts. node2 has a sparse clone (`k8s` and `pi/scripts`) using a read-only deploy key.
 
 ### The chain, in my own words
 
@@ -149,18 +157,38 @@ Name -> (public CNAME) -> privatelink name -> (private zone, linked VNet) -> IP 
 
 | Break | Symptom | Evidence that told me | Fix |
 |---|---|---|---|
-| Link deleted | name resolution | DNS still showed the correct name, but the IP was public | redeploy terraform to fix the link to spoke1 |
-| A record deleted | doing a dns check, the server couldnt fine the SA. NXDomain | server can't find saephwakelabpl1.blob.core.windows.net: NXDOMAIN | need to re-add the A record to dns |
-| Connection rejected | connection is being rejected | | az network private-endpoint-connection approve --id $pec --description "fixed" |
+| Link deleted | Name resolved to a public IP and the connection timed out | DNS still showed the correct name, but the IP was public | Re-applied Terraform in lab-core to recreate the link to spoke1 |
+| A record deleted | DNS check couldn't find the storage account (NXDOMAIN) | `server can't find saephwakelabpl1.blob.core.windows.net: NXDOMAIN` | Re-added the A record to the private zone |
+| Connection rejected | Connection was rejected | | `az network private-endpoint-connection approve --id $pec --description "fixed"` |
+
+### Why did Break 1 time out instead of returning an error?
+
+The name resolved to the storage account's public IP, and the VM has no route to the internet (its default route goes nowhere), so the packets were dropped instead of refused.
 
 ### Kubernetes this week
 
 - Services / DNS / Endpoints: ...
 - The three failure signatures: ...
 
-### Why did break 1 tiime out instead of returning an error?
+### What I learned
 
-- it timed out because I think there was still a public resolution, but because it doesnt know how to finish the path, it timed out. 
+- A module only exposes what it declares as `output`; the root module can't read resources inside it.
+- A webhook URL is a secret: create it with `read -rsp`, keep it in a Secret, never in git.
+- dnsmasq only answered on `eth0`. Queries arriving over Tailscale needed `interface=tailscale0`. `Resolve-DnsName` respects Tailscale's rules; `nslookup` doesn't.
+- `--rm` hides why a pod failed. Run without it and read the `describe` events. The first pull of a large image on a Pi is slow.
+- Test an Ingress with `curl -H "Host: ..."` before touching DNS.
+- GitHub Actions had an outage on Dec 2 (PR checks never started). Check the status page before retriggering.
+
+### Also broke this week
+
+- pi-node1's SSD went write-protected after power cycling (stuck in initramfs). I deleted the node, which removed its etcd member, leaving 2 of 2 servers. node1 still needs a new drive and a rejoin.
+- A wrong state key in a local `backend.hcl` made the plan show 15 resources to add.
+
+### Still open
+
+- Replace node1's drive and rejoin it as a K3s server.
+- Back up Kuma's PVC (Week 14 restic).
+- Kuma can't report the whole cluster being down; consider an external dead-man's switch.
 
 ### Questions I still have
 
