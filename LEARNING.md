@@ -24,6 +24,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 ```
 
 ## Week 0 (Nov 13-15 2026): Pi lab
+
 - **Shipped:** deployed the pi lab, fully up now. performed smoke screen. Took a little to complete, but as expected
 - **Broke (and how I found it):** the initial ssh key for the pi imager wasnt working. I figured it was something with the key. when I did a check in the authorized kkeys on the pi-gw, I noticed there was no key there. So I was screwing up something on the initial pi imager for the ssh key.
 - **Learned:** it is required to paste into the keys when doing the PI imager to correctly do the public key. 
@@ -35,6 +36,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 
 
 ## Week 1 (Nov 16 2026): Azure Foundation
+
 - **Shipped:** drills 1-5 guided, state storage account $sa  = "stlabtfstate19140", deployed budget, workflows for terraform for Github OIDC, deployed the test lab and destroyed it 
 - **Broke:** pi-node2 dropped offline at 19:40, SSD likely browned out
   - Found it with `k describe node pi-node2` → `Kubelet stopped posting node status`
@@ -72,9 +74,11 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - Windows SSH rejects private keys with loose permissions; `icacls` to lock them to my user.
 
 **Pi hardware**
+
 - pi-node2 dropped its SSD once (ping worked, SSH reset, kubelet stopped). `usb_max_current_enable` was already 1 on all nodes. Watch item: if it recurs, photograph the HDMI console before rebooting, check `vcgencmd get_throttled`, swap cable/port.
 
 **K3s / kubectl**
+
 - K3s's built-in kubectl reads root-only `/etc/rancher/k3s/k3s.yaml` unless `KUBECONFIG` is set; it also prints `config.yaml: permission denied` warnings. Fixed with upstream kubectl in `~/.local/bin` + `export KUBECONFIG=$HOME/.kube/config`.
 - `Get-PiKubeconfig.ps1` failed until step 16 (copying the kubeconfig to `~/.kube/config`) was done first.
 - Smoke test pod stuck Pending with a node down: topology spread counts a down node as empty. Fix: `nodeTaintsPolicy: Honor`.
@@ -85,6 +89,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - Allowed client got "connection refused": `run --rm` test pods fire before the policy controller registers them. Test from long-lived pods with `k exec`. On K3s, blocked traffic can show "refused", not just a timeout.
 
 **Git / GitHub**
+
 - `New-LabIssues.ps1` milestone creation failed (`gh api -f` in PowerShell); rewrote to send JSON on stdin and be re-runnable.
 - Workflows never ran: repo content sat in an `azure-lab/` subfolder; GitHub only reads `.github/workflows` at the repo root. Fixed with `git mv` to the root.
 - PR workflow: branch, commit, push, PR, checks, merge, back to `main`, pull. Push more commits to the same branch to update an open PR.
@@ -92,6 +97,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - Downloaded zip files triggered security prompts; `Get-ChildItem -Recurse -File | Unblock-File`.
 
 **Azure / Terraform / OIDC**
+
 - `--query appID` returned nothing (JMESPath is case-sensitive: `appId`). Don't rerun `az ad app create`; app names aren't unique.
 - PowerShell splits `-backend-config=backend.hcl` at the dot; quote it: `"-backend-config=backend.hcl"`.
 - PowerShell strips `"` from args to native programs; pipe JSON into `gh variable set` instead.
@@ -103,6 +109,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 
 
 ## Week 2 (11/23): Azure Policy as code
+
 - **Shipped:**
 - deployed a new yaml for the lab dispatch
 - deployed the new lab-region-enforcement policy
@@ -124,3 +131,43 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - **Next week:** Private Liink and Private DNS (week 3)
 - **NOTES**
 - I think I want to see if I can squeeze in a discord bot or something very soon, or atleast something each week that I can deploy for home that I can see and use to either interact with my lab, or interact with my learning, or just something that is cool and useful for my tech life. I want suggestions on this if possible so we can kind of use our imagination. my wife and I both like tech, but im not good about going out and learning or finding new things or ways I can improve my life/etc. 
+
+
+
+## Week 3: Private Link and private DNS (2026-11-30 to 2026-12-04)
+
+### What I built
+
+- lab-core: built the private dns zone and linked it to the vnets.
+- lab-ephemeral: we added an epehemeral storage account and a private endpoint attached to said storage account. 
+
+### The chain, in my own words
+
+Name -> (public CNAME) -> privatelink name -> (private zone, linked VNet) -> IP -> PE -> storage
+
+### What broke and how I knew
+
+| Break | Symptom | Evidence that told me | Fix |
+|---|---|---|---|
+| Link deleted | name resolution | DNS still showed the correct name, but the IP was public | redeploy terraform to fix the link to spoke1 |
+| A record deleted | doing a dns check, the server couldnt fine the SA. NXDomain | server can't find saephwakelabpl1.blob.core.windows.net: NXDOMAIN | need to re-add the A record to dns |
+| Connection rejected | connection is being rejected | | az network private-endpoint-connection approve --id $pec --description "fixed" |
+
+### Kubernetes this week
+
+- Services / DNS / Endpoints: ...
+- The three failure signatures: ...
+
+### Why did break 1 tiime out instead of returning an error?
+
+- it timed out because I think there was still a public resolution, but because it doesnt know how to finish the path, it timed out. 
+
+### Questions I still have
+
+-
+
+### At work I would check first
+
+-
+
+### Time spent: Mon 2 Tue 2 Wed 4 Thu __ Fri __
