@@ -13,4 +13,4 @@ metadata:
   namespace: pulse
 data:
   EXPECTED: "3"
-  DASHBOARD_URL: "(dashboard link coming soon)"
+  DASHBOARD_URL: "http://kuma.lab.internal/status/lab"
