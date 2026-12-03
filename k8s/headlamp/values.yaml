@@ -1,0 +1,7 @@
+ingress:
+  enabled: false
+clusterRoleBinding:
+  create: false
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 256Mi }
