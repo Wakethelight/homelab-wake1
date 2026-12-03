@@ -224,7 +224,7 @@ The name resolved to the storage account's public IP, and the VM has no route to
 | Headlamp Ingress `InvalidIngressBackend`, service not found | Ingress created in a different namespace than the Service | Ingress and its backend Service must be in the same namespace |
 | Dark GitHub icon invisible on dark theme | Wrong icon variant | `github-light.png` |
 | A typo (`test_size`) did nothing | Unknown config keys are silently ignored | Check key names against the docs first |
-
+- webhooks accept structured JSON (embeds), not just text, and the dry-run switch let you test the payload without side effects. That's a pattern worth reusing in scripts that post, write or delete.
 ### At work I would check first
 
 -
