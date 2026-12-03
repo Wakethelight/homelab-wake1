@@ -28,11 +28,7 @@ data:
   kubernetes.yaml: |
     mode: cluster
   bookmarks.yaml: |
-    - Lab:
-        - Repo:
-            - href: https://github.com/Wakethelight/homelab-wake1
-        - Azure Portal:
-            - href: https://portal.azure.com
+    []
   services.yaml: |
     - Monitoring:
         - Uptime Kuma:
@@ -54,7 +50,7 @@ data:
             description: Azure subscription
   widgets.yaml: |
     - greeting:
-        test_size: xl
+        text_size: xl
         text: Wake Lab
     - datetime:
         text_size: xl
