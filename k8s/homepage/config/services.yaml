@@ -32,7 +32,7 @@
         href: https://headlamp.tail1e129f.ts.net
         description: Kubernetes console
         siteMonitor: http://headlamp.headlamp.svc:80   # verify service name and port: kubectl -n headlamp get svc
-    - Lap API:
+    - Lab API:
         icon: mdi-api
         description: Cluster status from lab-api
         widget:

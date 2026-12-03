@@ -25,3 +25,11 @@ def status() -> dict:
     except Exception as exc:  # any failure talking to the API server
         raise HTTPException(status_code=503, detail=f"cluster unreachable: {type(exc).__name__}")
     return summary.summarize(nodes, pods, EXPECTED_NODES)
+
+@app.get("/api/v1/nodes")
+def nodes() -> dict:
+    try:
+        nodes = cluster.collect()
+    except Exception as exc:  # any failure talking to the API server
+        raise HTTPException(status_code=503, detail=f"cluster unreachable: {type(exc).__name__}")
+    return summary.summarize(nodes, EXPECTED_NODES)
