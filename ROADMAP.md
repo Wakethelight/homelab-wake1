@@ -1,122 +1,130 @@
 # Roadmap: Nov 2026 to Feb 2027
 
-Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is where networking, policy, AKS and AI live. Everything is built from code in this repo.
+Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is where networking, policy, AKS, databases and AI live. Everything is built from code in this repo. A standing theme from Week 4 on: wire the Pi lab and Azure together wherever it makes sense (deploy to both, link the networks, send data across).
 
-## Daily rhythm (1 hour, weekdays)
+## Daily rhythm (1 hour weekdays, up to 1.5 on Thursday)
 
 | Day | Focus |
 |---|---|
-| Mon | **Kubernetes on the Pi cluster**, in bash on `pi-node1`. **30 minutes minimum, every week.** Weeks 1-3: guided walkthroughs. From Week 4: timed replays first, then new material. |
-| Tue | **Azure networking / foundation** |
-| Wed | **Policy and security** |
-| Thu | **Dev + IaC:** Python, Terraform, pipelines, Helm |
-| Fri | **Integration:** tie the week together, commit, 15-minute review in `LEARNING.md` |
+| Mon | **Kubernetes and ingress on the Pi cluster**, in bash on `pi-node2`. 30 to 60 minutes, every week. |
+| Tue | **AZ-700 track:** Azure networking study plus a lab |
+| Wed | **SC-500 track:** Azure Policy, identity and security study plus a lab. Loose: no exam date. |
+| Thu | **Build day:** something new that makes the lab more useful or ties the Pi lab to Azure. Python, Terraform, Helm and pipelines get practiced here. Up to 1.5 hours. |
+| Fri | **Integration:** tie the week together, commit, 15 minutes in `docs/learning/week-NN.md` |
 
 - **Minimum viable day: 15 minutes.** A short day still counts. A skipped day doesn't reset anything.
 - Two missed weeks in a row means cut scope, not quit.
 - Weekends are off. One optional catch-up hour.
+- **Spill rule:** if a Thursday build runs long, the rest goes to the weekend hour. It never takes Tuesday or Wednesday study time.
 - The GitHub workflow opens a "Week of ..." issue every Monday and notifies you.
-- **Every `docs/week-NN.md` includes a Monday Kubernetes session** (30 to 60 minutes). The plan by week is in the table below. On a light or holiday week, the 30-minute version is the whole commitment.
-- **Every week doc marks each part core or overflow.** Core is the week. Overflow may slide into next week without guilt.
+- Every `docs/week-NN.md` includes a Monday Kubernetes session, a Thursday build, and marks each part **core** or **overflow**. Core is the week. Overflow may slide into next week without guilt.
+
+## How plans and logs work
+
+- **Plan:** `docs/week-NN.md`. Claude writes and replaces these.
+- **Log:** `docs/learning/week-NN.md`. Yours. Claude never overwrites it. Each Monday Claude gives a pre-filled skeleton (from `docs/learning/_template.md`), and each Friday 3-5 lines to paste.
+- **`LEARNING.md`:** only what spans weeks: the index, the benchmarks, the commands cheat sheet, and the "at work I would check first" list.
+
+## Certification direction (decided 2026-12-03)
+
+- **CKA: not pursuing.** Kubernetes stays a learning focus, with short timed drills for fluency but no exam, no killer.sh, no kubeadm upgrade drills. Etcd snapshot and restore stays, because this cluster has an etcd history.
+- **AZ-700 (Azure Network Engineer Associate) is the exam to book.** Book it when a free Microsoft practice assessment comes back comfortably above passing. First check around Week 8. Target sit window: Jan 25 to Feb 21, flexible.
+- **SC-500 (Cloud and AI Security Engineer Associate) is a loose, when-ready goal.** No date. Wednesdays build toward it. It overlaps AZ-700 in network security and Private Link.
+- **Applied Skills:** free and worth doing alongside. Done: Configure secure access to your workloads using Azure networking (last year). The AKS one is retired. Candidates already in the Microsoft Learn collection: Deploy and configure Azure Monitor; Secure storage for Azure Files and Azure Blob Storage; Secure AI solutions in the cloud; and for databases, Configure and migrate to Azure Database for PostgreSQL, Migrate SQL Server workloads to Azure SQL Database, Develop data-driven applications by using Azure SQL Database. Do the PostgreSQL one before Week 10. Picks are made on Fri Dec 4.
+- **Not targets:** AZ-500 is retired (SC-500 replaces it). AZ-400 and the DevOps Engineer Expert certification retire on 2027-02-01. AZ-204 became AI-200.
+- **Keep renewing** AZ-104 and AZ-305: associate and expert certifications renew free every year with an online assessment.
+- **Databases** are a stated growth area: the Applied Skills above plus builds in Weeks 8 and 10.
 
 ## How the Azure side is laid out (since Week 2)
 
 - `terraform/envs/guardrails`: policy and budget. Applied on merge, never destroyed.
 - `terraform/envs/lab-core`: **permanent** network (hub, spoke, private DNS zones). Applied on merge.
-- `terraform/envs/lab-ephemeral`: **ephemeral** things that bill by the hour (test VM, private endpoints, later AKS). Applied by hand with the `terraform-lab-dispatch` workflow and destroyed every night by `lab-nightly-cleanup`.
-- Every resource group carries `lifecycle = ephemeral | permanent`, enforced by Azure Policy. Classification rule and numbers are in [ADR 0002](docs/adr/0002-resource-lifecycle.md): permanent only if idle cost is about $5/month or less each and about $10/month in total.
+- `terraform/envs/lab-ephemeral`: **ephemeral** things that bill by the hour (test VM, private endpoints, AKS, gateways). Applied by hand with the `terraform-lab-dispatch` workflow and destroyed every night by `lab-nightly-cleanup`.
+- Every resource group carries `lifecycle = ephemeral | permanent`, enforced by Azure Policy. Classification rule and numbers are in [ADR 0002](docs/adr/0002-resource-lifecycle.md): permanent only if idle cost is about $15 per resource or less and about $30 in total (scaled 3x with the $150 monthly budget).
 - Pause the nightly destroy with the repo variable `LAB_KEEP_UNTIL` (UTC date). The job runs at 04:23 UTC, which is the previous evening in US Eastern, so to keep the lab through the night of local date D, set it to D+1.
+
+## Cost watch
+
+- Hourly billers: Azure Firewall, VPN gateway, Application Gateway, Azure Database for PostgreSQL. All of them go in `lab-ephemeral` and get priced before the build. VPN gateways take a long time to provision, so plan the apply, not the clock.
+- Azure Monitor managed Prometheus bills by samples ingested plus query samples processed; retention (18 months) is included. Samples per month are about active series x (43,200 / scrape interval in minutes). Filter series before sending anything.
+- Azure Managed Grafana bills per hour (Standard tier) plus per active user, with a 30-day free period for the first instance. Confirm both in the Azure pricing calculator. The Microsoft price tables did not render when I checked, so no dollar figures here are verified.
 
 ## Calendar
 
-| Wk | Starts | Focus | Cert / milestone |
-|---|---|---|---|
-| 0 | Fri Nov 13 | Build the Pi lab (gateway + 3-node HA K3s) | |
-| 1 | Mon Nov 16 | Azure foundation: state, budget, OIDC, CI, hub-spoke | |
-| 2 | Mon Nov 23 | Azure Policy as code, lifecycle model, lab split *(Thanksgiving week: go light)* | |
-| 3 | Mon Nov 30 | Private Link + private DNS break/fix | Applied Skill (networking) |
-| 4 | Mon Dec 7 | Private AKS in Terraform | |
-| 5 | Mon Dec 14 | AKS security + Azure OpenAI basics | |
-| 6 | Mon Dec 21 | Helm as a consumer *(holidays: 30 min/day is fine)* | |
-| 7 | Mon Dec 28 | Helm as an author *(holidays)* | |
-| 8 | Mon Jan 4 | Lab Console v1 + timed CKA drills | **Book the CKA** |
-| 9 | Mon Jan 11 | Board (Grafana) + Scenarios | killer.sh #1 |
-| 10 | Mon Jan 18 | Console hardening + kubeadm/HA drills on Azure VMs | killer.sh #2 |
-| 11 | Mon Jan 25 | **Sit the CKA** | CKA |
-| 12 | Mon Feb 1 | APIM as AI gateway in front of Azure OpenAI | |
-| 13 | Mon Feb 8 | "Explain this failure" button + optional RAG | |
-| 14 | Mon Feb 15 | Arc, backups, pick the next credential | Decision |
+| Wk | Starts | Azure focus (Tue AZ-700, Wed SC-500) | Thursday build | Milestone |
+|---|---|---|---|---|
+| 0 | Fri Nov 13 | Build the Pi lab (gateway + 3-node HA K3s) | | done |
+| 1 | Mon Nov 16 | Azure foundation: state, budget, OIDC, CI, hub-spoke | | done |
+| 2 | Mon Nov 23 | Azure Policy as code, lifecycle model, lab split | | done |
+| 3 | Mon Nov 30 | Private Link + private DNS break/fix | Pulse, Kuma, Homepage, Headlamp, Tailscale, Healthchecks, Lab API | done Dec 3 |
+| 4 | Mon Dec 7 | Private AKS in Terraform. AZ-700: core networking review. SC-500: Entra and RBAC | Prometheus + Grafana on the Pi (Helm, standalone charts) | node1 rejoined |
+| 5 | Mon Dec 14 | AKS security + Azure OpenAI basics. AZ-700: network security (NSG, Firewall policy). SC-500: Policy for Kubernetes, Key Vault CSI | Grafana dashboards, F5 controller metrics, threshold alerts to #lab-alerts | |
+| 6 | Mon Dec 21 | Helm as a consumer *(holidays: 30 min/day is fine)*. AZ-700: DNS (Azure DNS, private zones, DNS Private Resolver) | Azure spend card on Homepage | |
+| 7 | Mon Dec 28 | Helm as an author *(holidays)*. AZ-700: Load Balancer vs Application Gateway vs Front Door vs Traffic Manager, on paper | Helm chart for lab-api | |
+| 8 | Mon Jan 4 | AZ-700: Application Gateway + WAF lab. SC-500: storage and database security | Postgres on the Pi behind lab-api | AZ-700 free practice assessment #1 |
+| 9 | Mon Jan 11 | AZ-700: site-to-site VPN. SC-500: Defender for Cloud posture (price first) | pi-gw to Azure site-to-site VPN | |
+| 10 | Mon Jan 18 | AZ-700: hybrid DNS, ExpressRoute and Virtual WAN concepts, Network Watcher | Azure Database for PostgreSQL on a private endpoint, reached from the Pi over the VPN | |
+| 11 | Mon Jan 25 | AZ-700 review: practice assessment, fix every miss | Lab Console v1 (Board + Console) | **Book AZ-700** when scores allow |
+| 12 | Mon Feb 1 | APIM as AI gateway in front of Azure OpenAI. SC-500: AI workload security | Console hardening + Scenarios panel | AZ-700 sit window |
+| 13 | Mon Feb 8 | "Explain this failure" button + optional RAG | Continue | AZ-700 sit window |
+| 14 | Mon Feb 15 | Arc, backups, pick the next credential | Arc + Flux on the Pi cluster, restic backups to Blob | Decision |
 
-## Monday Kubernetes plan
+Edit freely. The week docs are the source of truth. Weeks 4 to 14 are a first draft and will move as cost checks and practice scores come in.
 
-One session per week, so the commands stay in your hands while the Azure work moves on. Edit freely; the week docs are the source of truth.
+## Monday Kubernetes and ingress plan
+
+One session per week, so the commands stay in your hands. Ingress practice uses the F5 NGINX Ingress Controller (open source, `nginx.org`), plain Ingress resources, and one controller per group scoped by namespace label. The IngressClass must exist before the controller starts.
 
 | Wk | Monday session (30-60 min) | Pairs with |
 |---|---|---|
-| 1 | Drills 1-5: Deployment + Service, requests/limits, NetworkPolicy, drain, output formatting | done |
-| 2 | Generate YAML with `$do` and `k explain`; namespaces (create vs use); jsonpath and custom-columns reps; rollout and undo | [docs/week-02.md](docs/week-02.md) Part K |
-| 3 | Services, DNS and Endpoints: CoreDNS lookups from a pod, break and fix a Service selector, a NetworkPolicy that still allows DNS. Overflow: ConfigMap, Secret and CronJob with a real purpose | [docs/week-03.md](docs/week-03.md) Part K. Pairs with Private Link + private DNS break/fix |
-| 4 | **Timed replays begin:** Weeks 1-2 drills on a 20-minute clock, then troubleshooting 1 (Pending, ImagePullBackOff, CrashLoopBackOff) | Private AKS |
-| 5 | RBAC and ServiceAccounts: Role/RoleBinding, `auth can-i`, a read-only identity | AKS RBAC, Gatekeeper |
-| 6 | Helm as a consumer (see Weeks 6-7 below) | Helm |
+| 4 | Install the F5 NGINX controller with Helm (pinned chart), its own IngressClass, scoped with `-watch-namespace-label`. Route one app. Decide how it coexists with Traefik on K3s | Private AKS |
+| 5 | Second controller, second class, second namespace label. Prove each ignores the other's Ingresses. Break it: omit `ingressClassName`; two controllers claiming one class | AKS RBAC, Gatekeeper |
+| 6 | Helm as a consumer on the controller values: install, upgrade, break, rollback, `helm template` | Helm |
 | 7 | Helm as an author, plus one Kustomize exercise | Helm |
-| 8 | Timed CKA drills: scheduling (taints, affinity, spread) and storage (PV/PVC) | Book the CKA |
-| 9 | killer.sh session #1, then fix every miss | killer.sh #1 |
-| 10 | killer.sh session #2; etcd backup/restore and `kubeadm upgrade` drills | killer.sh #2 |
-| 11 | Light replay only, then sit the exam | CKA |
-| 12-14 | 30-minute maintenance: one troubleshooting scenario and one drill from memory each Monday | keeps CKA skills sharp |
-
-Troubleshooting has historically been the heaviest CKA domain, so most timed sessions include at least one broken-cluster scenario. Check the current curriculum weights before leaning on that.
+| 8 | NetworkPolicy between the ingress namespace and apps, TLS Secret, 502/503 diagnosis (no endpoints, wrong port). Timed replay of an earlier drill | Application Gateway |
+| 9 | RBAC and ServiceAccounts: Role/RoleBinding, `auth can-i`, a read-only identity. Optional: Gateway API hello world (check which implementation runs on K3s) | VPN |
+| 10 | Troubleshooting: Pending, ImagePullBackOff, CrashLoopBackOff, ingress errors | Hybrid |
+| 11 | etcd snapshot and restore drill, light replay | AZ-700 review |
+| 12-14 | 30-minute maintenance: one scenario and one drill from memory each Monday | keeps fluency |
 
 ## Week details
 
-### Week 0: Pi lab (Nov 13-15)
-Runbook: [docs/pi-lab.md](docs/pi-lab.md). Done when all 4 Pis are up, the cluster has 3 Ready servers booted from SSD, `kubectl` works from your PC, and the fsync test passes on all three drives.
-
-### Week 1: Azure foundation (Nov 16-22)
-Checklist: [docs/week-01.md](docs/week-01.md). Remote state, budget alerts, GitHub OIDC with no stored secrets, Terraform CI on pull requests, hub-spoke with NSG and UDR. (In Week 2 the single `envs/lab` folder was split into `lab-core` and `lab-ephemeral`.)
-
-### Week 2: Azure Policy as code (Nov 23-29)
-Guide: [docs/week-02.md](docs/week-02.md) and [docs/week-02-lifecycle-modules.md](docs/week-02-lifecycle-modules.md). Shipped:
-- Manual `terraform-lab-dispatch` workflow; the lab split into `lab-core` (permanent) and `lab-ephemeral`; modules `tags`, `resource-group`, `linux-vm`; ADR 0002.
-- Policy as code in `envs/guardrails`: Allowed locations, a custom "deny public network access on storage" definition, a custom `lifecycle` tag rule on resource groups, and the `lab-baseline` initiative (4 members), enforcing, with an expiring exemption for the state account.
-- `lab-nightly-cleanup` (destroy plus tag sweeper, `LAB_KEEP_UNTIL` pause) and a weekly `policy-compliance` report.
-- NIST SP 800-53 Rev. 5 assigned in audit mode (G1).
-- Not done, carried over: DeployIfNotExists diagnostic settings plus a remediation task (G2).
-
-### Week 3: Private Link and private DNS (Nov 30-Dec 6)
-Guide: [docs/week-03.md](docs/week-03.md).
-- **Permanent (`lab-core`):** a private-endpoint subnet, the `privatelink.blob.core.windows.net` zone, and links to the hub and spoke VNets.
-- **Ephemeral (`lab-ephemeral`):** a storage account with public access disabled (the policy requires it) and a private endpoint with a DNS zone group.
-- Prove it from the spoke VM, then break it three ways (unlink the zone, delete the record, reject the connection) and diagnose each. Write the runbook "Can't reach X: the checks I run in order" ([docs/runbooks/cant-reach-x.md](docs/runbooks/cant-reach-x.md)).
-- The state account's exemption (expires 2027-03-01) is **not** replaced by a private endpoint this week: CI and the nightly cleanup reach state over the public internet. Friday's ADR records the decision; see Week 14.
-- Applied Skills: "Configure secure access to your workloads using Azure networking" (virtual networks, routing, DNS zones, NSGs, Azure Firewall; live lab, 72 hours between launches). Confirm the current price before booking.
+### Weeks 0-3 (done)
+- W0: Pi lab. Runbook: [docs/pi-lab.md](docs/pi-lab.md).
+- W1: Azure foundation. Checklist: [docs/week-01.md](docs/week-01.md). Remote state, budget, GitHub OIDC with no stored secrets, Terraform CI, hub-spoke with NSG and UDR.
+- W2: Azure Policy as code. [docs/week-02.md](docs/week-02.md) and [docs/week-02-lifecycle-modules.md](docs/week-02-lifecycle-modules.md). Allowed locations, deny public network access on storage, the lifecycle tag rule, the `lab-baseline` initiative, NIST SP 800-53 in audit mode. Not done, carried over: DeployIfNotExists diagnostic settings plus a remediation task (G2).
+- W3: Private Link and private DNS. [docs/week-03.md](docs/week-03.md). Storage behind a private endpoint, the private zone, three break/fix drills, the "can't reach X" runbook. Decision recorded in ADR 0003: extend the state account exemption (expires 2027-03-01).
 
 ### Weeks 4-5: AKS and security
-- W4: private AKS in Terraform: Azure CNI Overlay, workload identity, Entra ID RBAC, ACR behind a private endpoint, UDR to a firewall/NVA.
-- W5: Azure Policy for Kubernetes (Gatekeeper): deny privileged, require limits, allow only your ACR. Key Vault secrets via the CSI driver with workload identity. Trivy in the pipeline. Thursdays: Azure OpenAI with a private endpoint and managed identity.
+- W4 (core): private AKS in Terraform: Azure CNI Overlay, workload identity, Entra ID RBAC, ACR behind a private endpoint, UDR to a firewall/NVA. Overflow: node1 rejoin if not done Friday.
+- W5 (core): Azure Policy for Kubernetes (Gatekeeper): deny privileged, require limits, allow only your ACR. Key Vault secrets via the CSI driver with workload identity. Trivy in the pipeline. Azure OpenAI with a private endpoint and managed identity.
+- Thursday builds: Prometheus, node-exporter, kube-state-metrics and Grafana on the Pi cluster using standalone charts (not kube-prometheus-stack, which is heavy for the Pis). Then dashboards, F5 controller metrics (port 9113 once enabled) and threshold alerts into `#lab-alerts`. Kuma and Healthchecks stay the up/down monitors.
 
 ### Weeks 6-7: Helm
-- W6 (consumer): repos, `helm show values`, install with a values file, upgrade, break, rollback, `helm template`. Prometheus + Grafana on the Pi cluster using the standalone charts (not kube-prometheus-stack, which is heavy for 3 nodes).
-- W7 (author): `helm create labconsole`, templating, hooks, dependencies, `helm lint` and `kubeconform` in CI, push to ACR as OCI, install on AKS with Terraform's `helm_release`.
-- Do at least one Kustomize exercise too; the CKA may cover it.
+- W6 (consumer): repos, `helm show values`, values files, upgrade, break, rollback, `helm template`. You already used Helm for Tailscale and Headlamp, so this week is shorter than first planned.
+- W7 (author): `helm create`, templating, hooks, dependencies, `helm lint` and `kubeconform` in CI, push to ACR as OCI. Build: a chart for lab-api.
 
-### Weeks 8-10: Lab Console and CKA prep
-One FastAPI app, two modes: **Board** (full-screen Grafana) and **Console** (buttons that act on the cluster) plus a **Scenarios** panel of break/fix exercises for you and your wife.
-- RBAC: read-only ClusterRole cluster-wide, write access only in a `sandbox` namespace. Never cluster-admin.
-- Deploys to both clusters from one chart and two values files (`values-pi.yaml`, `values-aks.yaml`).
-- CKA: timed drills on Mondays, book the exam in W8, killer.sh sessions in W9 and W10. HA and `kubeadm upgrade` drills run on temporary Azure VMs built with Terraform + cloud-init, then destroyed.
-
-### Week 11: CKA
-Sit the exam. Retro in `LEARNING.md`.
+### Weeks 8-11: AZ-700 labs, databases, hybrid
+- W8: Application Gateway + WAF lab (ephemeral). Build: Postgres on the Pi behind lab-api, with a backup CronJob and a Grafana datasource.
+- W9-10: site-to-site VPN from pi-gw (strongSwan) to an Azure VPN gateway, plus hybrid DNS between `lab.internal` and the private zones. Build: Azure Database for PostgreSQL on a private endpoint, reached from a Pi pod over the VPN. Both are ephemeral; price first.
+- W11: AZ-700 practice assessment and a fix list. Build: Lab Console v1 (Board and Console). RBAC: read-only ClusterRole cluster-wide, write access only in a `sandbox` namespace. Never cluster-admin.
 
 ### Weeks 12-14: AI, Arc, next step
 - W12: APIM in front of Azure OpenAI: token limits, logging, chargeback. Check what's available in your target cloud and impact level before designing anything for work.
-- W13: "Explain this failure" button in the Console: send pod events and logs, secrets redacted first, through APIM; show the diagnosis. Optional: private RAG with Azure AI Search.
-- W14: Azure Arc connect the Pi cluster, apply Policy for Kubernetes and GitOps (Flux) to it from Azure. restic backups to Blob. Choose the next credential: CKS, SC-500 or AZ-500 (check the exam pages for how they relate), AZ-700, or Terraform Associate.
+- W13: "Explain this failure" button in the Console: pod events and logs, secrets redacted first, through APIM. Optional: private RAG with Azure AI Search.
+- W14: Azure Arc connect the Pi cluster, Policy for Kubernetes and GitOps (Flux) applied from Azure (check Arc extension pricing and Pi memory first). restic backups to Blob. Choose the next credential: SC-500 date, Terraform Associate, or another Azure one.
 - W14 also: act on the Week 3 state-account ADR before the exemption expires on 2027-03-01 (extend it, or give CI a private path).
+
+## Ideas not yet scheduled
+
+- Azure alerts to Discord plus a budget kill switch at 100% actual that deletes `lifecycle=ephemeral` groups. Wrinkle: Function apps need a storage account and lab-baseline forbids public access on storage. Options: exemption with expiry, Logic App, or VNet integration with private endpoints. Write an ADR first.
+- Pi metrics sent to Azure Monitor managed Prometheus (price check first).
+- Scenario generator: a CronJob breaks something in a sandbox namespace, Discord posts the symptom, a check script posts when it's fixed.
+- Gateway API exploration beyond the Week 9 hello world.
 
 ## Credentials: practical notes
 
-- CKA voucher price and validity vary between sources ($395 vs $445; 2 vs 3 years). Confirm on the Linux Foundation page before paying. The Linux Foundation has historically run discounts around Black Friday and Cyber Monday (Nov 27 and Nov 30 this year); vouchers last 12 months, so an early discounted purchase can be scheduled later. Verify the current offer.
-- The voucher includes a free retake and two killer.sh sessions. Save them for W9 and W10.
+- AZ-700 and SC-500 were listed at $165 USD each by third-party sources. Confirm the price on the Microsoft exam page before booking. A failed attempt can be retaken after 24 hours.
+- Microsoft revises skills-measured outlines in place at the same URL. AZ-700's current outline is dated July 27, 2026. Re-check the outline before each study block.
+- AZ-700 has a free practice assessment on Microsoft Learn. When I checked, SC-500 did not.
+- Applied Skills assessments are live labs in Microsoft's environment (about 2 hours; 72 hours between launches). They don't use your Azure budget.
