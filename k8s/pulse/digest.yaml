@@ -13,10 +13,21 @@ spec:
         spec:
           serviceAccountName: pulse-reader
           restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: digest
-              image: alpine/k8s:1.37.2
-              command: ["sh", "/scripts/digest.sh"]
+              image: ghcr.io/wakethelight/lab-api:0.1.0
+              imagePullPolicy: IfNotPresent
+              command: ["python", "-m", "app.digest"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
               envFrom:
                 - configMapRef:
                     name: lab-digest
@@ -26,10 +37,3 @@ spec:
                     secretKeyRef:
                       name: lab-pulse
                       key: url
-              volumeMounts:
-                - name: script
-                  mountPath: /scripts
-          volumes:
-            - name: script
-              configMap:
-                name: lab-digest-script
