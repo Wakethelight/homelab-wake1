@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lab-wow
+  namespace: pulse
+data:
+  REGION: "us"
+  CHARS: "Wokenrage:Area52 Wakethefel:Area52 Wokenchi:Area52 Wakemydead:Area52 Wakethelight:Zuljin"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wow-weekly
+  namespace: pulse
+spec:
+  schedule: "0 14 * * 2"        # Tuesday 14:00 UTC, about 1 hour before US reset
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: wow
+              image: alpine/k8s:1.37.2
+              command: ["sh", "/scripts/wow.sh", "weekly"]
+              envFrom:
+                - configMapRef: { name: lab-wow }
+              env:
+                - name: URL
+                  valueFrom:
+                    secretKeyRef: { name: lab-pulse, key: url }
+              volumeMounts:
+                - { name: scripts, mountPath: /scripts }
+          volumes:
+            - name: scripts
+              configMap:
+                name: lab-wow-script
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wow-nudge
+  namespace: pulse
+spec:
+  schedule: "0 23 * * 0,4"      # Thursday and Sunday, 23:00 UTC (6pm Eastern)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: wow
+              image: alpine/k8s:1.37.2
+              command: ["sh", "/scripts/wow.sh", "nudge"]
+              envFrom:
+                - configMapRef: { name: lab-wow }
+              env:
+                - name: URL
+                  valueFrom:
+                    secretKeyRef: { name: lab-pulse, key: url }
+              volumeMounts:
+                - { name: scripts, mountPath: /scripts }
+          volumes:
+            - name: scripts
+              configMap:
+                name: lab-wow-script

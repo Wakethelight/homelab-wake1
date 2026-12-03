@@ -194,6 +194,37 @@ The name resolved to the storage account's public IP, and the VM has no route to
 
 - Whice node will the pod land on, and does it matter without a PVC? Honestly I am not sure. I think it will land on the node with less things on it, so probably node 3. I dont think it will matter what node it lands on.
 
+## Week 3 side quest: dashboard, Tailscale operator, Headlamp (Dec 2-3)
+
+### What I deployed
+- **Homepage dashboard** polished: dark theme, background image, solid cards via `custom.css`, Kuma widget, icon cards. Deployed with `kubectl apply -k .` (Kustomize).
+- **Tailscale Kubernetes operator** (Helm, `tailscale` namespace). Homepage is now reachable at an `https://home.<tailnet>.ts.net` address from my phone, in addition to `*.lab.internal` through Traefik.
+- **Headlamp** (Helm chart + Kustomize extras) as a Kubernetes web console, also exposed through a Tailscale Ingress. Admin and limited test ServiceAccounts, login by token.
+
+### How it fits together
+- Traefik stays as the LAN front door. The Tailscale operator is a second front door: each `Ingress` with `ingressClassName: tailscale` gets its own proxy pod that joins the tailnet and serves HTTPS.
+- Repo pattern per app (`k8s/<app>/`): manifests + `kustomization.yaml` + `apply.sh`. Helm installs the chart; Kustomize holds everything else (namespace, RBAC, ingress).
+- Kustomize `configMapGenerator` hashes ConfigMap names, so changing `bg.jpg` or `custom.css` rolls the pod automatically.
+
+### Concepts to remember
+- Tailscale OAuth client = scoped service principal. Tags are like ASGs, the ACL file is like NSG rules plus role assignments, MagicDNS is self-managing private DNS.
+- Ingress through Tailscale needs MagicDNS and HTTPS enabled on the tailnet. Hostnames end up in public certificate transparency logs.
+- `view` is read-only without Secrets. `edit` can read Secrets cluster-wide, so it is not a safe "medium" role.
+- `kubectl auth can-i ... --as=system:serviceaccount:<ns>:<name>` is the quick way to test RBAC.
+
+### Lessons learned (what broke)
+| Problem | Cause | Fix |
+|---|---|---|
+| Pod stuck `ContainerCreating`, `configmap "homepage-bg" not found` | Applied with `-f` instead of `-k`, so Kustomize never rewrote the hashed name | `kubectl apply -k .` |
+| `kubectl apply -f <dir>` fails with a `kustomization.yaml` in it | `Kustomization` is not a Kubernetes kind | Use `-k` |
+| Config changes not showing up | `subPath` mounts never update live | Restart the pod, or use generated (hashed) ConfigMaps |
+| Helm command ran in the wrong namespace with no credentials | Used PowerShell syntax (backtick, `$env:`) in bash | Bash uses `\` and `read -rs` for secrets. Check which shell before pasting. |
+| Stale operator pod in `default`, `FailedMount ... operator-oauth not found` | Helm release left over from the failed first install | `helm list -A`, then `helm uninstall` in the wrong namespace |
+| `serviceaccounts "headlamp-phone" not found` | Renamed accounts in `rbac.yaml`, kept the old name in the command | Check names with `kubectl -n headlamp get sa` |
+| Headlamp Ingress `InvalidIngressBackend`, service not found | Ingress created in a different namespace than the Service | Ingress and its backend Service must be in the same namespace |
+| Dark GitHub icon invisible on dark theme | Wrong icon variant | `github-light.png` |
+| A typo (`test_size`) did nothing | Unknown config keys are silently ignored | Check key names against the docs first |
+
 ### At work I would check first
 
 -
