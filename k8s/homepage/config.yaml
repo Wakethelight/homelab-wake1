@@ -6,6 +6,25 @@ metadata:
 data:
   settings.yaml: |
     title: Wake Lab
+    theme: dark
+    color: slate
+    headerStyle: boxed
+    cardBlur: md
+    statusStyle: dot
+    useEqualHeights: true
+    background:
+      image: /images/bg.jpg
+      blur: sm
+      saturate: 100
+      brightness: 50
+      opacity: 100
+    layout:
+      Monitoring:
+        style: row
+        columns: 3
+      Lab:
+        style: row
+        columns: 3
   kubernetes.yaml: |
     mode: cluster
   bookmarks.yaml: |
@@ -17,12 +36,34 @@ data:
   services.yaml: |
     - Monitoring:
         - Uptime Kuma:
+            icon: uptime-kuma.png
             href: http://kuma.lab.internal
             description: Status and Alerts
+            widget:
+              type: uptimekuma
+              url: http://uptime-kuma.kuma.svc:3001
+              slug: lab
+    - Lab:
+        - Repo:
+            icon: github.png
+            href: https://github.com/Wakethelight/homelab-wake1
+            description: homelab-wake1
+        - Azure Portal:
+            icon: azure.png
+            href: https://portal.azure.com
+            description: Azure subscription
   widgets.yaml: |
     - greeting:
         test_size: xl
         text: Wake Lab
+    - datetime:
+        text_size: xl
+        format:
+          timeStyle: short
+          hour12: true
+    - search:
+        provider: duckduckgo
+        target: _blank
     - kubernetes:
         cluster:
           show: true
