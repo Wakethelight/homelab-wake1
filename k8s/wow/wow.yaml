@@ -26,13 +26,36 @@ spec:
           containers:
             - name: wow
               image: alpine/k8s:1.37.2
-              command: ["sh", "/scripts/wow.sh", "weekly"]
+              command: ["sh", "-c"]
+              args:
+                - |
+                  # Run the job, then tell the Kuma Push monitor how it went.
+                  # The Job's own result is never changed by the push: exit code = wow.sh's.
+                  rc=0
+                  sh /scripts/wow.sh weekly || rc=$?
+                  if [ -n "${KUMA_PUSH_URL:-}" ]; then
+                    if [ "$rc" -eq 0 ]; then
+                      status=up
+                      msg="wow-weekly posted"
+                    else
+                      status=down
+                      msg="wow-weekly failed (exit $rc)"
+                    fi
+                    curl -fsS -m 10 --retry 3 -o /dev/null -G "$KUMA_PUSH_URL" \
+                      --data-urlencode "status=$status" \
+                      --data-urlencode "msg=$msg" \
+                      || echo "kuma push failed (job result unchanged)" >&2
+                  fi
+                  exit "$rc"
               envFrom:
                 - configMapRef: { name: lab-wow }
               env:
                 - name: URL
                   valueFrom:
                     secretKeyRef: { name: wow-webhook, key: url }
+                - name: KUMA_PUSH_URL
+                  valueFrom:
+                    secretKeyRef: { name: wow-kuma-push, key: url, optional: true }
               volumeMounts:
                 - { name: scripts, mountPath: /scripts }
           volumes:
