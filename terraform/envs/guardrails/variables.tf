@@ -6,7 +6,7 @@ variable "subscription_id" {
 variable "monthly_budget" {
   description = "Monthly budget in USD. Alerts fire at 50% and 80% actual, and 100% forecasted."
   type        = number
-  default     = 50
+  default     = 150
 }
 
 variable "budget_alert_emails" {
