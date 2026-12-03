@@ -1,0 +1,63 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: healthchecks-ping
+  namespace: pulse
+  labels:
+    app.kubernetes.io/name: healthchecks-ping
+    app.kubernetes.io/part-of: watchdog
+spec:
+  schedule: "*/5 * * * *"          # every 5 minutes (UTC, like the other CronJobs)
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120     # a run that cannot start within 2 minutes is skipped, not queued
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0              # no pod retries; the next run is 5 minutes away
+      activeDeadlineSeconds: 120   # kill a hung pod instead of letting it block the next run
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: healthchecks-ping
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false   # this pod never talks to the Kubernetes API
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: ping
+              image: curlimages/curl:8.10.1
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: HC_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: healthchecks-ping
+                      key: url
+                - name: NODE_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: spec.nodeName
+              command: ["sh", "-c"]
+              args:
+                - |
+                  # The log line prints status and timing only. Never add %{url_effective}:
+                  # the ping URL is a bearer secret.
+                  exec curl -fsS -m 10 --retry 3 -o /dev/null \
+                    --data-raw "ping from ${NODE_NAME}" \
+                    -w 'healthchecks ping: HTTP %{http_code} in %{time_total}s\n' "$HC_URL"
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                runAsNonRoot: true
+                runAsUser: 100               # numeric: runAsNonRoot cannot verify the image's named user
+                capabilities:
+                  drop: ["ALL"]
