@@ -4,6 +4,7 @@ namespace: homepage
 resources:
   - homepage.yaml
   - config.yaml
+  - homepage-ts-ingress.yaml
 configMapGenerator:
   - name: homepage-bg
     files:
