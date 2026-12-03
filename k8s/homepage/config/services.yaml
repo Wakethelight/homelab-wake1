@@ -1,27 +1,30 @@
-- Monitoring:
-    - Uptime Kuma:
+- Lab-Monitoring:
+    - Node Uptime:
         icon: uptime-kuma.png
         href: http://kuma.lab.internal/status/lab
         description: Status and Alerts
         widget:
           type: uptimekuma
           url: http://uptime-kuma.kuma.svc:3001
+          fields: ["up", "down", "uptime", "incident"]
           slug: lab
-    - Uptime Apps:
+    - Apps Uptime:
         icon: uptime-kuma.png
         href: http://kuma.lab.internal/status/apps
         description: Apps status
         widget:
           type: uptimekuma
           url: http://uptime-kuma.kuma.svc:3001
+          fields: ["up", "down", "uptime", "incident"]
           slug: apps
-    - Uptime Gateway:
+    - Gateway Uptime:
         icon: uptime-kuma.png
         href: http://kuma.lab.internal/status/gw
         description: Gateway status
         widget:
           type: uptimekuma
           url: http://uptime-kuma.kuma.svc:3001
+          fields: ["up", "down", "uptime", "incident"]
           slug: gw
 - Cluster:
     - Headlamp:
@@ -29,7 +32,7 @@
         href: https://headlamp.tail1e129f.ts.net
         description: Kubernetes console
         siteMonitor: http://headlamp.headlamp.svc:80   # verify service name and port: kubectl -n headlamp get svc
-- Lab:
+- Lab-Links:
     - Repo:
         icon: github-light.png
         href: https://github.com/Wakethelight/homelab-wake1
@@ -38,7 +41,7 @@
         icon: azure.png
         href: https://portal.azure.com
         description: Azure subscription
-- WoW:
+- WoW-Stats:
     - Wokenrage:
         icon: mdi-sword
         href: https://raider.io/characters/us/area-52/Wokenrage
