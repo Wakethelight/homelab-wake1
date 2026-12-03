@@ -39,6 +39,12 @@ data:
               type: uptimekuma
               url: http://uptime-kuma.kuma.svc:3001
               slug: lab
+    - Cluster:
+        - Headlamp:
+            icon: headlamp.png          # if the icon is missing, use si-kubernetes
+            href: https://headlamp.tail1e129f.ts.net
+            description: Kubernetes console
+            siteMonitor: http://headlamp.headlamp.svc:80   # verify service name and port: kubectl -n headlamp get svc
     - Lab:
         - Repo:
             icon: github-light.png
