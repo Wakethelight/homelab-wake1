@@ -3,21 +3,28 @@
 ## Ground rules (decided 2026-12-03)
 - Dedicated lab email: wakemylight@gmail.com (budget alerts, Healthchecks, GitHub notification routing for this repo). Keep the main email on budget alerts only, if wanted.
 - Azure monthly budget: $150 (was $50). Change is in terraform/envs/guardrails/variables.tf (CI uses the default), repo variable BUDGET_ALERT_EMAILS, and ADR 0002 (thresholds scaled 3x: about $15 per permanent resource, about $30 total permanent idle). Branch lab/budget-150. Verify with `az consumption budget list`. The nightly destroy stays; the bigger budget buys longer sessions, not always-on AKS.
-- Monitoring stance: three tools, three jobs. Kuma = up/down from inside. Healthchecks.io = outside dead-man switch. Discord #lab-alerts + Homepage = the one inbox and front page. New things must feed those, or be something I would build at work. Grafana (Week 9, via Helm) is the only planned addition. Pi-hole/AdGuard skipped for now.
-- Goals: learn development (Python, containers, CI), grow cloud-centric Azure architect skills, build an on-prem + cloud ecosystem I can show at work. Everything should map to Azure and Kubernetes work.
+- Monitoring stance: three tools, three jobs. Kuma = up/down from inside. Healthchecks.io = outside dead-man switch. Discord #lab-alerts + Homepage = the one inbox and front page. New things must feed those, or be something I would build at work. Prometheus + Grafana on the Pi cluster (Helm, standalone charts) moved up to Weeks 4-5 as the metrics/trends layer; Grafana alerts only on thresholds Kuma can't see (disk, memory), never a second up/down monitor. I want monitoring options beyond Azure Monitor (which is crude at work), so Azure Monitor managed Prometheus and Azure Managed Grafana are to be evaluated after a price check. Pi-hole/AdGuard skipped for now.
+- Goals: learn development (Python, containers, CI), grow cloud-centric Azure architect skills, build an on-prem + cloud ecosystem I can show at work. Everything should map to Azure and Kubernetes work. Standing theme: integrate Azure and the Pi lab wherever possible (deploy to both, link networks, send data across).
 - How I want files delivered: inline, in small pieces with a line on what each part does, so I type or paste them myself. Not a zip.
+- Time (decided 2026-12-03): 1 hour a day, up to 1.5 on Thursday. Work is slow right now so I sometimes do more, but plan for 1 hour.
+- Weekly shape: Mon Kubernetes + ingress, Tue AZ-700, Wed SC-500 (loose), Thu Build day (something new or fun that improves the lab or ties Pi and Azure together), Fri integration + log. A long build spills to the weekend hour, never into Tue/Wed study.
+- Plans vs logs: plans are docs/week-NN.md (Claude writes and replaces). My logs are docs/learning/week-NN.md (mine, Claude never overwrites; Claude gives a pre-filled skeleton from docs/learning/_template.md on Monday and 3-5 lines on Friday). LEARNING.md is the index, benchmarks, a commands cheat sheet and the "at work I would check first" list. The split was merged 2026-12-03.
+- Certification direction (decided 2026-12-03): no CKA. Kubernetes stays a learning focus (timed drills for fluency, etcd snapshot and restore; no exam). AZ-700 is the exam to book once a free practice assessment is comfortably above passing (first check around Week 8, sit window Jan 25 to Feb 21, flexible). SC-500 is a loose when-ready goal, no date. AZ-500 is retired; AZ-400 retires 2027-02-01 (not a target). AZ-104 and AZ-305 renew free each year.
+- Applied Skills: free, worth doing alongside. Done: Configure secure access to your workloads using Azure networking (last year). The AKS one is retired. Many others are already added in my Microsoft Learn collection (Azure Monitor, secure storage, Secure AI solutions, PostgreSQL and SQL migration among them). Picks are made Fri 2026-12-04. I want to get better at databases.
+- Ingress learning: the F5 NGINX Ingress Controller (nginx.org), plain Ingress resources, one controller per group, scoped by namespace label, each with its own IngressClass. Learning is personal: don't shape the lab around work deployments.
 
-## Build order for the ideas (agreed 2026-12-03)
+## Build order for the ideas (agreed 2026-12-03, updated)
 1. DONE (2026-12-03): Lab API v0, lab-digest rewritten in Python, containerized (arm64), built in GitHub Actions, Homepage card live. See the lab-api bullet under Cluster workloads.
-2. Azure spend card: scheduled GitHub Action, new read-only OIDC identity (Reader + Cost Management Reader), posts month-to-date spend by resource group to Discord and Homepage.
-3. Azure alerts to Discord + budget kill switch: Action Group to a Python function (or Logic App) posting to #lab-alerts; at 100% actual it deletes lifecycle=ephemeral groups. Wrinkle: Function apps need a storage account and lab-baseline forbids public access on storage. Options: exemption with expiry, Logic App (no storage account), or VNet integration + private endpoints (hourly cost, higher Function tier). Write an ADR. Later: more functions behind "action" buttons.
-4. Arc + Flux GitOps on the Pi cluster, after node1 is replaced (etcd has no fault tolerance). Check Arc extension pricing and Pi memory first.
-5. Scenario generator (CronJob breaks things in a sandbox namespace, Discord posts the symptom, a check script posts when fixed). Whenever for fun.
+2. Week 4 Thu: Prometheus, node-exporter, kube-state-metrics and Grafana on the Pi (Helm). Week 5 Thu: dashboards, F5 controller metrics, threshold alerts to #lab-alerts.
+3. Week 6 Thu: Azure spend card: scheduled GitHub Action, new read-only OIDC identity (Reader + Cost Management Reader), posts month-to-date spend by resource group to Discord and Homepage.
+4. Week 7 Thu: Helm chart for lab-api. Week 8 Thu: Postgres on the Pi behind lab-api (backup CronJob, Grafana datasource).
+5. Weeks 9-10 Thu: pi-gw to Azure site-to-site VPN and hybrid DNS, then Azure Database for PostgreSQL on a private endpoint reached from a Pi pod over the VPN (both ephemeral; price first).
+6. Not yet scheduled: Azure alerts to Discord + budget kill switch (Action Group to a Python function or Logic App; at 100% actual it deletes lifecycle=ephemeral groups; Function apps need a storage account and lab-baseline forbids public access on storage, so write an ADR: exemption with expiry, Logic App, or VNet integration + private endpoints). Arc + Flux GitOps on the Pi cluster after node1 is replaced (check Arc extension pricing and Pi memory first). Scenario generator (CronJob breaks things in a sandbox namespace). Pi metrics to Azure Monitor managed Prometheus (price first).
 
 ## Hardware and network
 - pi-gw (Pi 4): 10.50.0.1. dnsmasq (DHCP + DNS for lab.internal), nftables, Tailscale subnet router.
 - pi-node1/2/3 (Pi 5): 10.50.0.11/12/13. K3s servers (control-plane + etcd), USB SSD boot.
-- pi-node1 is DOWN (SSD failure). Replacement drive pending. etcd has 2 members and ZERO fault tolerance: never reboot node2 and node3 at the same time. Rebooting either one alone also takes the API down until it returns.
+- pi-node1 is DOWN (SSD failure). The replacement drive arrives Fri 2026-12-04; plan: install it and rejoin node1 as a K3s server before Prometheus goes on the cluster. Until then etcd has 2 members and ZERO fault tolerance: never reboot node2 and node3 at the same time. Rebooting either one alone also takes the API down until it returns.
 - Access: Tailscale (phone + PC). Split DNS sends *.lab.internal to 10.50.0.1. CoreDNS forwards lab.internal to pi-gw via the coredns-custom ConfigMap.
 
 ## Cluster workloads (repo: k8s/<name>/ with apply.sh)
@@ -31,22 +38,20 @@
 
 ## Repo layout
 - terraform/{envs/guardrails,envs/lab-core,envs/lab-ephemeral,modules/}; state in storage account stlabtfstate19140 (rg-lab-tfstate, container tfstate), one key per env; local backend.hcl and terraform.tfvars are git-ignored.
-- pi/ (gateway config, node scripts), k8s/, lab-api/ (Python app, Dockerfile, tests), docs/week-NN.md, LEARNING.md, ROADMAP.md, scripts/New-LabIssues.ps1.
+- pi/ (gateway config, node scripts), k8s/, lab-api/ (Python app, Dockerfile, tests), docs/week-NN.md (plans), docs/learning/week-NN.md (my logs) and docs/learning/_template.md, LEARNING.md, ROADMAP.md, scripts/New-LabIssues.ps1.
 - GitHub Actions: Terraform workflows run on terraform/** changes; lab-api.yml runs tests on PRs and builds and pushes the image on main for lab-api/** changes.
 - Repo visibility: the repo turned out to be PUBLIC on 2026-12-03 (anonymous clone worked), was set private briefly, then deliberately made public again after I scanned the full history for secrets and work references (clean) and removed k8s/homepage/config.yaml.bak. It must stay free of secrets: webhooks, tokens and the K3s token go in Kubernetes Secrets only. Public repo means free Actions minutes and free native arm64 runners (ubuntu-24.04-arm is an option for the lab-api build). The GHCR package lab-api is public so the nodes pull without an imagePullSecret. The state account name is visible in the repo, so ADR 0003 leans on Entra-only auth.
-- The CI identity (GitHub OIDC) is Contributor on the whole subscription; splitting plan (read-only) from apply is an open loose end that the spend card (idea 2) starts to close.
+- The CI identity (GitHub OIDC) is Contributor on the whole subscription; splitting plan (read-only) from apply is an open loose end that the spend card starts to close.
 
 ## Where I am
-- Week 3 (Private Link and private DNS), ahead of schedule. Parts A-F done (storage account behind a private endpoint, private DNS zone, proved from the spoke VM).
-- ADR 0003 (state account network access): my decision is Option A, extend the exemption (expires 2027-03-01 in terraform/envs/guardrails/policy-exemptions.tf). Review notes applied or to apply: Option B, not C, is the most secure; storage firewalls have no service tags and cap at 400 IP rules, so C does not fit GitHub-hosted runners; set Status to accepted and fix the date; verify with `az storage account show` that shared key access is off. No change to the state account itself.
-- Week 3 core still open: blank LEARNING.md sections (Kubernetes this week, At work I would check first, Fri time; doing these 2026-12-04), Friday cleanup checks E.1-E.3.
-- Overflow done: outside-the-cluster watcher (Healthchecks.io, two checks), tested by suspending the CronJob and by scaling Kuma to 0. Lab API v0 done.
-- Week 4 starts Mon Dec 7: private AKS in Terraform. The ideas above are overflow and must not push core out.
+- Week 3 (Private Link and private DNS) is COMPLETE as of 2026-12-03, ahead of schedule: parts A-F done (storage account behind a private endpoint, private DNS zone, proved from the spoke VM), the LEARNING sections filled, Friday cleanup checks done. ADR 0003 (state account network access): decision is Option A, extend the exemption (expires 2027-03-01 in terraform/envs/guardrails/policy-exemptions.tf). Review notes: Option B, not C, is the most secure; storage firewalls have no service tags and cap at 400 IP rules, so C does not fit GitHub-hosted runners. No change to the state account itself.
+- Overflow done: outside-the-cluster watcher (Healthchecks.io, two checks), tested by suspending the CronJob and by scaling Kuma to 0. Lab API v0 done. LEARNING.md split into per-week logs, merged 2026-12-03.
+- Next: Fri 2026-12-04: node1 SSD arrives (install and rejoin), pick an Applied Skill and the bonus work, write the Week 4 plan. Week 4 starts Mon Dec 7: private AKS in Terraform, plus the F5 NGINX controller on the Pi (Monday), core networking for AZ-700 (Tuesday), Prometheus + Grafana (Thursday).
 
 ## Open items
 - CI gap: tests only import summary.py, so a broken main.py passes CI. Add a test that imports app.main, or run `python -m py_compile` locally.
 - Kuma Push monitors for the other CronJobs (wow-nudge, lab-pulse, lab-digest). wow-weekly is done.
 - Possible upgrade: a Kuma HTTP monitor that calls the Kuma check's ping URL, to prove Kuma's scheduler runs.
-- Node exporter + Prometheus + Grafana (Weeks 6-9 via Helm).
-- Ops API / Lab Console (FastAPI, allowlisted actions, Tailscale identity header): Lab API v0 is its first slice.
-- Replace pi-node1's SSD and rejoin it as a K3s server; back up the Kuma PVC (Week 14 restic).
+- Back up the Kuma PVC (Week 14 restic).
+- A daily "what I would check first in an Azure environment" checklist (the At work list in LEARNING.md).
+- Ops API / Lab Console (FastAPI, allowlisted actions, Tailscale identity header): Lab API v0 is its first slice; Console v1 is the Week 11 build.
