@@ -41,7 +41,7 @@ data:
               slug: lab
     - Lab:
         - Repo:
-            icon: github.png
+            icon: github-light.png
             href: https://github.com/Wakethelight/homelab-wake1
             description: homelab-wake1
         - Azure Portal:
