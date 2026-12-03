@@ -67,6 +67,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 ### Notes by topic (Week 1)
 
 **SSH and access**
+
 - `Permission denied (publickey)`: the Imager key box only had the middle of the key. A public key is the whole line: `ssh-ed25519 AAAA... azure-lab`. Fixed by pushing the `.pub` over SSH with temporary password auth.
 - A key named `id_ed25519_lab` isn't tried by default; it needs `-i` or `IdentityFile` in `~/.ssh/config` (plus `IdentitiesOnly yes`).
 - `ssh host 'sudo ...'` fails with "a terminal is required"; use `ssh -t`.
@@ -75,9 +76,11 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - Windows SSH rejects private keys with loose permissions; use `icacls` to lock them to my user.
 
 **Pi hardware**
+
 - pi-node2 dropped its SSD once (ping worked, SSH reset, kubelet stopped). `usb_max_current_enable` was already 1 on all nodes. Watch item: if it recurs, photograph the HDMI console before rebooting, check `vcgencmd get_throttled`, and swap the cable/port.
 
 **K3s / kubectl**
+
 - K3s's built-in kubectl reads the root-only `/etc/rancher/k3s/k3s.yaml` unless `KUBECONFIG` is set, and prints `config.yaml: permission denied` warnings. Fixed with upstream kubectl in `~/.local/bin` plus `export KUBECONFIG=$HOME/.kube/config`.
 - `Get-PiKubeconfig.ps1` failed until step 16 (copying the kubeconfig to `~/.kube/config`) was done first.
 - The smoke test pod was stuck Pending with a node down: topology spread counts a down node as empty. Fix: `nodeTaintsPolicy: Honor`.
@@ -88,6 +91,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - An allowed client got "connection refused": `run --rm` test pods fire before the policy controller registers them. Test from long-lived pods with `k exec`. On K3s, blocked traffic can show "refused", not just a timeout.
 
 **Git / GitHub**
+
 - `New-LabIssues.ps1` milestone creation failed (`gh api -f` in PowerShell). Rewrote it to send JSON on stdin and be re-runnable.
 - Workflows never ran: the repo content sat in an `azure-lab/` subfolder, and GitHub only reads `.github/workflows` at the repo root. Fixed with `git mv` to the root.
 - PR workflow: branch, commit, push, PR, checks, merge, back to `main`, pull. Push more commits to the same branch to update an open PR.
@@ -95,6 +99,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - Downloaded zip files triggered security prompts; `Get-ChildItem -Recurse -File | Unblock-File`.
 
 **Azure / Terraform / OIDC**
+
 - `--query appID` returned nothing (JMESPath is case-sensitive: `appId`). Don't rerun `az ad app create`; app names aren't unique.
 - PowerShell splits `-backend-config=backend.hcl` at the dot; quote it: `"-backend-config=backend.hcl"`.
 - PowerShell strips `"` from args to native programs; pipe JSON into `gh variable set` instead.
@@ -130,10 +135,12 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 ### What I built
 
 **Core (Terraform)**
+
 - lab-core: built the private DNS zone and linked it to the VNets.
 - lab-ephemeral: added an ephemeral storage account (a module, public access off) and a private endpoint attached to it. Proved from the spoke VM that the name resolves to the private IP and an anonymous request is refused (409 `PublicAccessNotPermitted` from `10.61.2.x`).
 
 **Overflow (Kubernetes and home lab)**
+
 - Discord webhook posts from the cluster: a `lab-pulse` CronJob (Secret for the webhook URL, ConfigMap for the message) and a daily `lab-digest` CronJob that reports node and pod status with a dashboard link.
 - The digest runs as a read-only ServiceAccount (ClusterRole: get/list on nodes and pods) using `alpine/k8s:1.37.2`. It counts "N of EXPECTED nodes", so a missing node shows up.
 - Uptime Kuma 2.5.11 in the `kuma` namespace: Deployment (Recreate), PVC for `/app/data`, SQLite, Service and a Traefik Ingress. Alerts go to a separate `#lab-alerts` Discord channel and webhook, configured in Kuma's UI.
@@ -150,7 +157,7 @@ Name -> (public CNAME) -> privatelink name -> (private zone, linked VNet) -> IP 
 |---|---|---|---|
 | Link deleted | Name resolved to a public IP and the connection timed out | DNS still showed the correct name, but the IP was public | Re-applied Terraform in lab-core to recreate the link to spoke1 |
 | A record deleted | DNS check couldn't find the storage account (NXDOMAIN) | `server can't find saephwakelabpl1.blob.core.windows.net: NXDOMAIN` | Re-added the A record to the private zone |
-| Connection rejected | Connection was rejected | _(fill in what I saw)_ | `az network private-endpoint-connection approve --id $pec --description "fixed"` |
+| Connection rejected | Connection was rejected | I see that DNS actually points to the public IP, not the private IP anymore, different than was referenced. I also see a http code of 000 again with no remote ip. I do see the connection status as rejected though. the connection also does timeout. | I had to recreate the private endpoint |
 
 ### Why did Break 1 time out instead of returning an error?
 
@@ -183,16 +190,19 @@ The name resolved to the storage account's public IP, and the VM has no route to
 ### Overflow 2: dashboard, Tailscale operator, Headlamp (Dec 2-3)
 
 **What I deployed**
+
 - **Homepage dashboard**, polished: dark theme, background image, solid cards via `custom.css`, Kuma widgets, icon cards. Deployed with `kubectl apply -k .` (Kustomize).
 - **Tailscale Kubernetes operator** (Helm, `tailscale` namespace). Homepage is now reachable at an `https://home.<tailnet>.ts.net` address from my phone, in addition to `*.lab.internal` through Traefik.
 - **Headlamp** (Helm chart plus Kustomize extras) as a Kubernetes web console, also exposed through a Tailscale Ingress. Admin and limited test ServiceAccounts, login by token.
 
 **How it fits together**
+
 - Traefik stays as the LAN front door. The Tailscale operator is a second front door: each `Ingress` with `ingressClassName: tailscale` gets its own proxy pod that joins the tailnet and serves HTTPS.
 - Repo pattern per app (`k8s/<app>/`): manifests, `kustomization.yaml` and `apply.sh`. Helm installs the chart; Kustomize holds everything else (namespace, RBAC, ingress).
 - Kustomize `configMapGenerator` hashes ConfigMap names, so changing a mounted file rolls the pod automatically.
 
 **Concepts to remember**
+
 - A Tailscale OAuth client is like a scoped service principal. Tags are like ASGs, the ACL file is like NSG rules plus role assignments, and MagicDNS is self-managing private DNS.
 - An Ingress through Tailscale needs MagicDNS and HTTPS enabled on the tailnet. Hostnames end up in public certificate transparency logs.
 - `view` is read-only without Secrets. `edit` can read Secrets cluster-wide, so it is not a safe "medium" role.
@@ -215,12 +225,14 @@ The name resolved to the storage account's public IP, and the VM has no route to
 ### Overflow 3: WoW reminder (Dec 3)
 
 **What I deployed**
+
 - Two CronJobs in the `pulse` namespace, `wow-weekly` (Tuesday, about an hour before reset) and `wow-nudge` (Thursday and Sunday), running one script, `wow.sh`, with a mode argument.
 - It reads the Raider.IO public API (no auth) for five characters on two realms, configured as `Name:Realm` entries in a ConfigMap. It posts one Discord embed per character: score, runs this week, and the key level behind each Great Vault slot, with the side bar color showing vault progress.
 - Its own Secret (`wow-webhook`) and Discord channel, separate from `lab-pulse`. Script and manifests are in `k8s/wow/`.
 - Homepage `customapi` cards for the same characters (score, runs, best key), refreshed every 15 minutes.
 
 **Learned**
+
 - Schedules stay in UTC because WoW reset is fixed in UTC and doesn't move with daylight saving.
 - Per-character failure handling (`if ! J=$(curl ...)`) means one bad lookup doesn't kill the whole message. `// []` in jq handles a week with zero runs.
 - A `DRY=1` mode prints the JSON instead of posting, so I can iterate without spamming the channel.
@@ -230,10 +242,15 @@ The name resolved to the storage account's public IP, and the VM has no route to
 ### Overflow 4: Kuma alerting, DNS fix, Homepage config split (Dec 3)
 
 **What I did**
+
 - Built monitors and two more status pages in Kuma (gateway and apps), added them to Homepage as Uptime Kuma widgets, and showed more fields (`fields: [...]`) on each card.
 - Fixed intermittent `ENOTFOUND` for `home.lab.internal` inside the cluster by adding a `coredns-custom` ConfigMap that forwards `lab.internal` to pi-gw (`10.50.0.1`). A 20-lookup test from the Kuma pod went from mixed to 20 out of 20. My likely explanation: CoreDNS was resolving through the nodes' own upstream resolvers, which don't all know `lab.internal`. I didn't check `resolv.conf` to confirm.
 - Split Homepage's single `config.yaml` into real files in `k8s/homepage/config/` (`settings`, `services`, `widgets`, `bookmarks`, `kubernetes`) and a `configMapGenerator`. The restart step in `apply.sh` is no longer needed, because a content change gives a new hashed name and rolls the pod. Deleted the old hand-written ConfigMap.
-
+- Built lab-api (FastAPI) and replaced the shell digest. Pure logic in summary.py is unit-tested with stdlib only; cluster.py imports kubernetes lazily.
+- GHCR packages default to private, so a first pull fails with a 403 until the package is made public.
+- imagePullPolicy: IfNotPresent plus a mutable tag means node2 keeps the cached image, so bump the tag (now 0.1.2) for every release.
+- A pod in CrashLoopBackOff still has phase Running; check the container's waiting reason too.
+- CI imports only summary.py, so a bad main.py passes tests: run python -m py_compile locally.
 **Learned**
 - Homepage returns 400 when the request's `Host` header isn't in `HOMEPAGE_ALLOWED_HOSTS`. A monitor calling the Service name needs a `Host` header set, or the name added to the allow-list.
 - `ENOTFOUND` is a DNS failure, so it points away from Traefik and the app.
@@ -245,10 +262,12 @@ The name resolved to the storage account's public IP, and the VM has no route to
 ### Overflow 5: outside watcher with Healthchecks.io (Dec 3)
 
 **What I deployed**
+
 - A `healthchecks-ping` CronJob in `pulse` (every 5 minutes, files in `k8s/watchdog/`) that pings two Healthchecks.io checks, both Period 5 min and Grace 10 min. The cluster check is pinged on every run. The Kuma check is pinged only when Kuma's Service answers HTTP. The ping URLs live in one Secret made by `create-secrets.sh`.
 - `wow-weekly` now reports to a Kuma Push monitor with an 8-day window: `status=up` on success and `status=down` right away on failure. The Secret is optional, so the job still runs without it.
 
 **Learned**
+
 - A dead-man's switch alerts on absence. A check goes Up, then Late when last ping plus period passes, then Down when the grace time also passes, so the alert lands about 15 minutes after the last good ping.
 - A silent check cannot say why (cluster, node, internet). One check per failure domain makes the alert name the cause.
 - A frequent CronJob needs `startingDeadlineSeconds`. Without it, more than 100 missed runs (about 8 hours at 5 minutes) and the controller stops scheduling it until fixed.
@@ -278,6 +297,6 @@ The name resolved to the storage account's public IP, and the VM has no route to
 
 ### At work I would check first
 
-- _(fill in)_
+- At work, I want to create a dashboard or something in azure that would be helpful to give something like a snapshot of the environment. Though I dont know what that really looks like. Maybe I need help creating a list of things I should check first in an azure environment each day to get more familiar.
 
 ### Time spent: Mon 2, Tue 2, Wed 4, Thu 4, Fri __
