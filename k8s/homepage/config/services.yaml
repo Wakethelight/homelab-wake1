@@ -37,7 +37,7 @@
         description: Cluster status from lab-api
         widget:
           type: customapi
-          url: http://lap-api.pulse.svc:8080/api/v1/status
+          url: http://lab-api.pulse.svc:8080/api/v1/status
           refreshInterval: 30000
           mappings:
             - field: status
