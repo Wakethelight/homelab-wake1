@@ -1,0 +1,23 @@
+- greeting:
+    text_size: xl
+    text: Wake Lab
+- datetime:
+    text_size: xl
+    format:
+      timeStyle: short
+      hour12: true
+- search:
+    provider: duckduckgo
+    target: _blank
+- kubernetes:
+    cluster:
+      show: true
+      cpu: true
+      memory: true
+      showLabel: true
+      label: cluster
+    nodes:
+      show: true
+      cpu: true
+      memory: true
+      showLabel: true

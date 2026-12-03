@@ -1,0 +1,23 @@
+title: Wake Lab
+theme: dark
+color: slate
+headerStyle: boxed
+cardBlur: xl
+statusStyle: dot
+useEqualHeights: true
+background:
+  image: /images/bg.jpg
+  blur: sm
+  saturate: 100
+  brightness: 50
+  opacity: 100
+layout:
+  Monitoring:
+    style: row
+    columns: 3
+  Lab:
+    style: row
+    columns: 3
+  WoW:
+    style: row
+    columns: 3

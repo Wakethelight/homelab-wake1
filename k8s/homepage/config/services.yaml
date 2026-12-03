@@ -1,0 +1,120 @@
+- Monitoring:
+    - Uptime Kuma:
+        icon: uptime-kuma.png
+        href: http://kuma.lab.internal
+        description: Status and Alerts
+        widget:
+          type: uptimekuma
+          url: http://uptime-kuma.kuma.svc:3001
+          slug: lab
+- Cluster:
+    - Headlamp:
+        icon: headlamp.png          # if the icon is missing, use si-kubernetes
+        href: https://headlamp.tail1e129f.ts.net
+        description: Kubernetes console
+        siteMonitor: http://headlamp.headlamp.svc:80   # verify service name and port: kubectl -n headlamp get svc
+- Lab:
+    - Repo:
+        icon: github-light.png
+        href: https://github.com/Wakethelight/homelab-wake1
+        description: homelab-wake1
+    - Azure Portal:
+        icon: azure.png
+        href: https://portal.azure.com
+        description: Azure subscription
+- WoW:
+    - Wokenrage:
+        icon: mdi-sword
+        href: https://raider.io/characters/us/area-52/Wokenrage
+        description: Mythic+ · Area 52
+        widget:
+          type: customapi
+          url: "https://raider.io/api/v1/characters/profile?region=us&realm=Area52&name=Wokenrage&fields=mythic_plus_scores_by_season:current,mythic_plus_weekly_highest_level_runs"
+          refreshInterval: 900000
+          mappings:
+            - field: mythic_plus_scores_by_season.0.scores.all
+              label: Score
+              format: float
+            - field: mythic_plus_weekly_highest_level_runs
+              label: Runs
+              format: size
+            - field: mythic_plus_weekly_highest_level_runs.0.mythic_level
+              label: Best
+              format: number
+              prefix: "+"
+    - Wakethefel:
+        icon: mdi-sword
+        href: https://raider.io/characters/us/area-52/Wakethefel
+        description: Mythic+ · Area 52
+        widget:
+          type: customapi
+          url: "https://raider.io/api/v1/characters/profile?region=us&realm=Area52&name=Wakethefel&fields=mythic_plus_scores_by_season:current,mythic_plus_weekly_highest_level_runs"
+          refreshInterval: 900000
+          mappings:
+            - field: mythic_plus_scores_by_season.0.scores.all
+              label: Score
+              format: float
+            - field: mythic_plus_weekly_highest_level_runs
+              label: Runs
+              format: size
+            - field: mythic_plus_weekly_highest_level_runs.0.mythic_level
+              label: Best
+              format: number
+              prefix: "+"
+    - Wokenchi:
+        icon: mdi-sword
+        href: https://raider.io/characters/us/area-52/Wokenchi
+        description: Mythic+ · Area 52
+        widget:
+          type: customapi
+          url: "https://raider.io/api/v1/characters/profile?region=us&realm=Area52&name=Wokenchi&fields=mythic_plus_scores_by_season:current,mythic_plus_weekly_highest_level_runs"
+          refreshInterval: 900000
+          mappings:
+            - field: mythic_plus_scores_by_season.0.scores.all
+              label: Score
+              format: float
+            - field: mythic_plus_weekly_highest_level_runs
+              label: Runs
+              format: size
+            - field: mythic_plus_weekly_highest_level_runs.0.mythic_level
+              label: Best
+              format: number
+              prefix: "+"
+    - Wakemydead:
+        icon: mdi-sword
+        href: https://raider.io/characters/us/area-52/Wakemydead
+        description: Mythic+ · Area 52
+        widget:
+          type: customapi
+          url: "https://raider.io/api/v1/characters/profile?region=us&realm=Area52&name=Wakemydead&fields=mythic_plus_scores_by_season:current,mythic_plus_weekly_highest_level_runs"
+          refreshInterval: 900000
+          mappings:
+            - field: mythic_plus_scores_by_season.0.scores.all
+              label: Score
+              format: float
+            - field: mythic_plus_weekly_highest_level_runs
+              label: Runs
+              format: size
+            - field: mythic_plus_weekly_highest_level_runs.0.mythic_level
+              label: Best
+              format: number
+              prefix: "+"
+    - Wakethelight:
+        icon: mdi-sword
+        href: https://raider.io/characters/us/zuljin/Wakethelight
+        description: Mythic+ · Zul'jin
+        widget:
+          type: customapi
+          url: "https://raider.io/api/v1/characters/profile?region=us&realm=Zuljin&name=Wakethelight&fields=mythic_plus_scores_by_season:current,mythic_plus_weekly_highest_level_runs"
+          refreshInterval: 900000
+          mappings:
+            - field: mythic_plus_scores_by_season.0.scores.all
+              label: Score
+              format: float
+            - field: mythic_plus_weekly_highest_level_runs
+              label: Runs
+              format: size
+            - field: mythic_plus_weekly_highest_level_runs.0.mythic_level
+              label: Best
+              format: number
+              prefix: "+"
