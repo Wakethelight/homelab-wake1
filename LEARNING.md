@@ -242,11 +242,33 @@ The name resolved to the storage account's public IP, and the VM has no route to
 - Homepage's Kuma widget only shows counts, uptime and incidents. It can't list individual monitors.
 - A dashboard card shows a green/red dot per service with `siteMonitor`, but it only does HTTP checks.
 
+### Overflow 5: outside watcher with Healthchecks.io (Dec 3)
+
+**What I deployed**
+- A `healthchecks-ping` CronJob in `pulse` (every 5 minutes, files in `k8s/watchdog/`) that pings two Healthchecks.io checks, both Period 5 min and Grace 10 min. The cluster check is pinged on every run. The Kuma check is pinged only when Kuma's Service answers HTTP. The ping URLs live in one Secret made by `create-secrets.sh`.
+- `wow-weekly` now reports to a Kuma Push monitor with an 8-day window: `status=up` on success and `status=down` right away on failure. The Secret is optional, so the job still runs without it.
+
+**Learned**
+- A dead-man's switch alerts on absence. A check goes Up, then Late when last ping plus period passes, then Down when the grace time also passes, so the alert lands about 15 minutes after the last good ping.
+- A silent check cannot say why (cluster, node, internet). One check per failure domain makes the alert name the cause.
+- A frequent CronJob needs `startingDeadlineSeconds`. Without it, more than 100 missed runs (about 8 hours at 5 minutes) and the controller stops scheduling it until fixed.
+- With 2 etcd members, rebooting node2 or node3 alone takes the API down, so the pings pause until it returns. The 15-minute tolerance absorbs a normal reboot. For longer maintenance, pause the check in Healthchecks.
+- Both break-it tests worked: suspending the CronJob (cluster check) and scaling Kuma to 0 (Kuma check).
+
+**What broke (found by comparing the committed repo)**
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `k8s/pulse/create-secrets.sh` never created a Secret | The committed file was a byte-for-byte copy of `apply.sh` | Replaced it with a real script. A rebuild from the repo would have left `lab-pulse` and `lab-digest` failing. |
+| `k8s/watchdog/README.md` was committed empty | Not found | Rewrote and recommitted it. Check `wc -c` on node2 after a pull. |
+
 ### Still open
 
 - Replace node1's drive and rejoin it as a K3s server.
 - Back up Kuma's PVC (Week 14 restic).
-- An external dead-man's switch for Kuma (for example Healthchecks.io), and a Kuma Push monitor for the CronJobs.
+- A Kuma Push monitor for the other CronJobs (wow-nudge, lab-pulse, lab-digest). wow-weekly is done.
+- Optional: a Homepage tile for Healthchecks. It needs a read-only API key stored as a Secret. I held off for now because the tile cannot show a full cluster outage.
+- Possible upgrade: a Kuma HTTP monitor that calls the Kuma check's ping URL, to prove Kuma's scheduler runs and not only its web server.
 - Next projects: Pi-hole or AdGuard in front of dnsmasq, node exporter plus Prometheus and Grafana, and the ops API.
 - Optional: a Homepage status list built from Kuma's two status-page endpoints with a small `jq` join.
 

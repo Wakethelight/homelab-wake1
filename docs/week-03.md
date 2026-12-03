@@ -767,7 +767,7 @@ locals {
 }
 
 resource "azurerm_storage_account" "pl" {
-  name                     = local.pl_storage_name
+  name                     = "sa${var.project}labpl1"
   resource_group_name      = module.rg_pl.name
   location                 = module.rg_pl.location
   account_tier             = "Standard"
@@ -783,7 +783,7 @@ resource "azurerm_storage_account" "pl" {
 }
 
 resource "azurerm_private_endpoint" "pl_blob" {
-  name                = "pe-${azurerm_storage_account.pl.name}-blob"
+  name                = "pe-${module.storage_pl.name}-blob"
   location            = module.rg_pl.location
   resource_group_name = module.rg_pl.name
   subnet_id           = data.azurerm_subnet.spoke1_pe.id
@@ -910,7 +910,7 @@ $r.value[0].message
 1. **Resolver:** `168.63.129.16` (Azure's DNS, the same address in every VNet).
 2. **Name resolution:** the name `<acct>.blob.core.windows.net` with a canonical name of `<acct>.privatelink.blob.core.windows.net`, and an address in `10.61.2.x`. If `nslookup` is not installed on the image (likely, and you cannot install it: no internet route), the script uses Python to show the same facts.
 3. **TCP 443:** `open`.
-4. **HTTPS:** `http_code=403 remote_ip=10.61.2.x` plus a small XML error body. **A 403 is good news here**: you sent no credentials, the storage service answered, and the `remote_ip` proves it came over the **private** address.
+4. **HTTPS:** `http_code=403 remote_ip=10.61.2.x` plus a small XML error body. **A 403 or 409 is good news here**: you sent no credentials, the storage service answered, and the `remote_ip` proves it came over the **private** address.
 
 **Save this output.** It is your "known good", and Thursday's breaks are diagnosed by comparing against it.
 
