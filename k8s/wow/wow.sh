@@ -14,6 +14,12 @@ for ENTRY in $CHARS; do
     OUT=$(printf '%s\n%s' "$OUT" "${NAME}: lookup failed")
     continue
   fi
-  LINE=$(echo "$J" | jq -r '...unchanged...')
+  LINE=$(echo "$J" | jq -r '
+    (.mythic_plus_weekly_highest_level_runs // [] | map(.mythic_level) | sort | reverse) as $l
+    | "\(.name): score \(.mythic_plus_scores_by_season[0].scores.all // 0), \($l | length) runs | vault: "
+      + ([0,3,7] | map(if $l[.] then "+\($l[.])" else "-" end) | join(" / "))')
   OUT=$(printf '%s\n%s' "$OUT" "$LINE")
 done
+
+MSG=$(printf '**%s**%s' "$HEADER" "$OUT")
+jq -n --arg c "$MSG" '{content:$c}' | curl -fsS -m 10 -H "Content-Type: application/json" -d @- "$URL"
