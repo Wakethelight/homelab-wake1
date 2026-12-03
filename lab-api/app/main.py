@@ -8,7 +8,7 @@ from app import cluster, summary
 
 EXPECTED_NODES = int(os.environ.get("EXPECTED", "3"))
 
-app = FastAPI(title="Lab API", version="0.1.1")
+app = FastAPI(title="Lab API", version="0.1.2")
 
 
 @app.get("/healthz")
@@ -33,6 +33,6 @@ def list_nodes() -> dict:
     except Exception as exc:  # any failure talking to the API server
         raise HTTPException(status_code=503, detail=f"cluster unreachable: {type(exc).__name__}")
     return {
-        nodes_expected: EXPECTED_NODES,
+        "nodes_expected": EXPECTED_NODES,
         "nodes": [{"name": n.name, "ready": n.ready} for n in sorted(node_list, key=lambda n: n.name)]
     }
