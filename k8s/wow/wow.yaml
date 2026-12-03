@@ -32,7 +32,7 @@ spec:
               env:
                 - name: URL
                   valueFrom:
-                    secretKeyRef: { name: lab-pulse, key: url }
+                    secretKeyRef: { name: wow-webhook, key: url }
               volumeMounts:
                 - { name: scripts, mountPath: /scripts }
           volumes:
@@ -65,7 +65,7 @@ spec:
               env:
                 - name: URL
                   valueFrom:
-                    secretKeyRef: { name: lab-pulse, key: url }
+                    secretKeyRef: { name: wow-webhook, key: url }
               volumeMounts:
                 - { name: scripts, mountPath: /scripts }
           volumes:
