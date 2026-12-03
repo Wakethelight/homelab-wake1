@@ -56,4 +56,4 @@ How it signals:
 - Webhook URLs and push tokens are never committed.
 - Backups: the PVC is not backed up yet (planned with restic in Week 14).
 - Limitation: Kuma runs on the cluster, so it cannot report the whole cluster being down. The outside check is the Healthchecks.io heartbeat in `k8s/watchdog/`.
-- Known gap: if Kuma dies while the cluster is healthy, nothing alerts yet.
+- If Kuma itself dies while the cluster is healthy, the second Healthchecks.io check (`lab: kuma stopped answering`, also in `k8s/watchdog/`) alerts. It proves Kuma answers HTTP, not that its monitors are running.

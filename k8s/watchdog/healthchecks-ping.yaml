@@ -15,7 +15,7 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 0              # no pod retries; the next run is 5 minutes away
-      activeDeadlineSeconds: 120   # kill a hung pod instead of letting it block the next run
+      activeDeadlineSeconds: 180   # kill a hung pod instead of letting it block the next run
       template:
         metadata:
           labels:
@@ -31,11 +31,19 @@ spec:
               image: curlimages/curl:8.10.1
               imagePullPolicy: IfNotPresent
               env:
-                - name: HC_URL
+                - name: HC_URL                  # check 1: "the cluster can schedule and reach the internet"
                   valueFrom:
                     secretKeyRef:
                       name: healthchecks-ping
                       key: url
+                - name: KUMA_HC_URL             # check 2: "Kuma answers HTTP"; skipped if the key is absent
+                  valueFrom:
+                    secretKeyRef:
+                      name: healthchecks-ping
+                      key: kuma_url
+                      optional: true
+                - name: KUMA_URL
+                  value: "http://uptime-kuma.kuma.svc.cluster.local:3001/"
                 - name: NODE_NAME
                   valueFrom:
                     fieldRef:
@@ -43,11 +51,35 @@ spec:
               command: ["sh", "-c"]
               args:
                 - |
-                  # The log line prints status and timing only. Never add %{url_effective}:
-                  # the ping URL is a bearer secret.
-                  exec curl -fsS -m 10 --retry 3 -o /dev/null \
-                    --data-raw "ping from ${NODE_NAME}" \
-                    -w 'healthchecks ping: HTTP %{http_code} in %{time_total}s\n' "$HC_URL"
+                  # Log lines print status and timing only. Never add %{url_effective}:
+                  # the ping URLs are bearer secrets.
+                  hc_ping() {   # $1 = label for the log line, $2 = ping URL
+                    curl -fsS -m 10 --retry 3 -o /dev/null \
+                      --data-raw "ping from ${NODE_NAME}" \
+                      -w "$1 ping: HTTP %{http_code} in %{time_total}s\n" "$2"
+                  }
+
+                  rc=0
+
+                  # 1. Always: the cluster heartbeat.
+                  hc_ping cluster "$HC_URL" || rc=1
+
+                  # 2. Kuma heartbeat, only if Kuma answers. If it does not, send nothing:
+                  #    its check goes Late, then Down, and Healthchecks alerts you.
+                  #    Any HTTP status below 400 counts (Kuma may redirect "/" to a status page).
+                  if [ -n "${KUMA_HC_URL:-}" ]; then
+                    if curl -fsS -m 5 --retry 2 --retry-connrefused -o /dev/null \
+                         -w 'kuma probe: HTTP %{http_code} in %{time_total}s\n' "$KUMA_URL"; then
+                      hc_ping kuma "$KUMA_HC_URL" || rc=1
+                    else
+                      echo "kuma probe FAILED: not pinging the kuma check" >&2
+                      rc=1
+                    fi
+                  else
+                    echo "kuma check not configured (no kuma_url in the Secret): skipped"
+                  fi
+
+                  exit "$rc"
               resources:
                 requests:
                   cpu: 10m
