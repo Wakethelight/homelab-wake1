@@ -1,0 +1,27 @@
+"""Lab API v0: read-only JSON about the cluster, for Homepage customapi cards."""
+
+import os
+
+from fastapi import FastAPI, HTTPException
+
+from app import cluster, summary
+
+EXPECTED_NODES = int(os.environ.get("EXPECTED", "3"))
+
+app = FastAPI(title="Lab API", version="0.1.0")
+
+
+@app.get("/healthz")
+def healthz() -> dict:
+    # Liveness and readiness. Deliberately does NOT call the Kubernetes API: if etcd
+    # loses quorum, this pod should stay up and say so through /api/v1/status.
+    return {"ok": True}
+
+
+@app.get("/api/v1/status")
+def status() -> dict:
+    try:
+        nodes, pods = cluster.collect()
+    except Exception as exc:  # any failure talking to the API server
+        raise HTTPException(status_code=503, detail=f"cluster unreachable: {type(exc).__name__}")
+    return summary.summarize(nodes, pods, EXPECTED_NODES)
