@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homepage
+  namespace: homepage
+data:
+  settings.yaml: |
+    title: Wake Lab
+  kubernetes.yaml: |
+    mode: cluster
+  bookmarks.yaml: |
+    - Lab:
+        - Repo:
+            - href: https://github.com/Wakethelight/homelab-wake1
+        - Azure Portal:
+            - href: https://portal.azure.com
+  services.yaml: |
+    - Monitoring:
+        - Uptime Kuma:
+            href: http://kuma.lab.internal
+            description: Status and Alerts
+  widgets.yaml: |
+    - greeting:
+        test_size: xl
+        text: Wake Lab

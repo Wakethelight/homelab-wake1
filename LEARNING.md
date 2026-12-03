@@ -192,7 +192,7 @@ The name resolved to the storage account's public IP, and the VM has no route to
 
 ### Questions I still have
 
--
+- Whice node will the pod land on, and does it matter without a PVC? Honestly I am not sure. I think it will land on the node with less things on it, so probably node 3. I dont think it will matter what node it lands on.
 
 ### At work I would check first
 
