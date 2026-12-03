@@ -1,12 +1,28 @@
 - Monitoring:
     - Uptime Kuma:
         icon: uptime-kuma.png
-        href: http://kuma.lab.internal
+        href: http://kuma.lab.internal/status/lab
         description: Status and Alerts
         widget:
           type: uptimekuma
           url: http://uptime-kuma.kuma.svc:3001
           slug: lab
+    - Uptime Apps:
+        icon: uptime-kuma.png
+        href: http://kuma.lab.internal/status/apps
+        description: Apps status
+        widget:
+          type: uptimekuma
+          url: http://uptime-kuma.kuma.svc:3001
+          slug: apps
+    - Uptime Gateway:
+        icon: uptime-kuma.png
+        href: http://kuma.lab.internal/status/gw
+        description: Gateway status
+        widget:
+          type: uptimekuma
+          url: http://uptime-kuma.kuma.svc:3001
+          slug: gw
 - Cluster:
     - Headlamp:
         icon: headlamp.png          # if the icon is missing, use si-kubernetes
