@@ -9,7 +9,7 @@ data:
     theme: dark
     color: slate
     headerStyle: boxed
-    cardBlur: md
+    cardBlur: xl
     statusStyle: dot
     useEqualHeights: true
     background:

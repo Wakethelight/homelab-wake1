@@ -8,3 +8,6 @@ configMapGenerator:
   - name: homepage-bg
     files:
       - bg.jpg
+  - name: homepage-css
+    files:
+      - custom.css

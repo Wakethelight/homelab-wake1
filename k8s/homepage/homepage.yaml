@@ -74,6 +74,7 @@ spec:
             - { name: config, mountPath: /app/config/kubernetes.yaml, subPath: kubernetes.yaml }
             - { name: logs,   mountPath: /app/config/logs }
             - { name: bg,     mountPath: /app/public/images/bg.jpg,   subPath: bg.jpg }
+            - { name: css, mountPath: /app/config/custom.css, subPath: custom.css }
       volumes:
         - name: config
           configMap:
@@ -83,6 +84,9 @@ spec:
         - name: bg
           configMap:
             name: homepage-bg
+        - name: css
+          configMap:
+            name: homepage-css
 ---
 apiVersion: v1
 kind: Service
