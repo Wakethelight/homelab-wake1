@@ -7,7 +7,7 @@
 - Goals: learn development (Python, containers, CI), grow cloud-centric Azure architect skills, build an on-prem + cloud ecosystem I can show at work. Everything should map to Azure and Kubernetes work.
 
 ## Build order for the ideas (agreed 2026-12-03)
-1. Lab API v0: rewrite lab-digest in Python, containerize (arm64), build in GitHub Actions, expose JSON for Homepage customapi cards. Started next.
+1. DONE: Lab API v0: rewrite lab-digest in Python, containerize (arm64), build in GitHub Actions, expose JSON for Homepage Lab API cards.
 2. Azure spend card: scheduled GitHub Action, new read-only OIDC identity (Reader + Cost Management Reader), posts month-to-date spend by resource group to Discord and Homepage.
 3. Azure alerts to Discord + budget kill switch: Action Group to a Python function (or Logic App) posting to #lab-alerts; at 100% actual it deletes lifecycle=ephemeral groups. Wrinkle: Function apps need a storage account and lab-baseline forbids public access on storage. Options: exemption with expiry, Logic App (no storage account), or VNet integration + private endpoints (hourly cost, higher Function tier). Write an ADR. Later: more functions behind "action" buttons.
 4. Arc + Flux GitOps on the Pi cluster, after node1 is replaced (etcd has no fault tolerance). Check Arc extension pricing and Pi memory first.
@@ -21,7 +21,7 @@
 
 ## Cluster workloads (repo: k8s/<name>/ with apply.sh)
 - pulse namespace: lab-pulse + lab-digest CronJobs (Discord #lab-pulse); wow-weekly + wow-nudge CronJobs (Raider.IO to a separate Discord channel, embeds). Secrets via create-secrets.sh. wow-weekly also pushes up/down to the Kuma Push monitor "wow-weekly job" (8-day interval) through the optional Secret wow-kuma-push (k8s/wow/create-kuma-push-secret.sh).
-- lab-digest today: k8s/pulse/digest.sh run with image alpine/k8s:1.37.2, read-only ServiceAccount (ClusterRole get/list on nodes and pods), counts "N of EXPECTED nodes". This is what the Lab API v0 replaces.
+- lab-api (k8s/pulse/lab-api.yaml, source in lab-api/): FastAPI image ghcr.io/wakethelight/lab-api:0.1.2 (public GHCR package, arm64, built by .github/workflows/lab-api.yml on merge to main). Deployment + Service lab-api.pulse.svc:8080 serving /healthz, /api/v1/status, /api/v1/nodes. lab-digest CronJob runs the same image (python -m app.digest). Reuses ServiceAccount pulse-reader and ConfigMap lab-digest. Bump the version in the workflow, lab-api.yaml, digest.yaml and main.py together.
 - watchdog (k8s/watchdog/, pulse namespace): healthchecks-ping CronJob every 5 min. Check 1 (cluster heartbeat) is pinged on every run. Check 2 (Kuma answers HTTP) is pinged only when Kuma's Service responds. Both checks use Period 5 min and Grace 10 min, so an alert lands about 15 min after the last good ping. Secret healthchecks-ping (keys url, kuma_url) via create-secrets.sh; Enter keeps a stored value. Image curlimages/curl:8.10.1 (newer tags exist; arm64 for 8.23.0 was not verified).
 - kuma: Uptime Kuma 2.x (PVC, Traefik ingress kuma.lab.internal), status pages lab/apps/gw, alerts to #lab-alerts.
 - homepage: Wake Lab dashboard (kustomize; config files in k8s/homepage/config/), Kuma widgets, Raider.IO customapi cards, home.lab.internal + Tailscale hostname.

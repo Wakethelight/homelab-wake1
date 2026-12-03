@@ -1,7 +1,7 @@
 # 0003: Network access to the Terraform state account
 
-- Status: proposed
-- Date: 2026-12-04
+- Status: accepted
+- Date: 2026-12-03
 
 ## Context
 
@@ -20,8 +20,8 @@ public internet. Week 3 proved the private endpoint pattern on a throwaway accou
 
 ## Decision
 
-I think for now we will keep the current way of A. To my understanding, this is still secure as it is pulling ephemeral creds based on the token and service account. And in all reality, there has to be some kind of openness to allow for remote runners to deploy. Optiion C I think would be the MOST secure option, but not always feasible at this time. 
+The account is public, but it only accepts short-lived Entra tokens from GitHub OIDC, with shared keys off. Closing the public path means B, which costs a runner all month, so that waits. An IP allowlist (C) doesn't fit GitHub-hosted runners: the firewall takes 400 IP rules and has no service tags.
 
 ## Consequences
 
-Ill accept that or now the storage account is public. I Ithink we might need to look at ways to lock it down still potentially, but I believe we already have RBAC in place for this. The next best step is doing some kind of allow only from x rule as described in C, but that would need to be something that can be either automated in case things change, or something that follows a tag similiar to how Azure NSG's can use service tags to allow azure services, without exposing the direct IP's associated. 
+Ill accept that or now the storage account is public. I think we might need to look at ways to lock it down still potentially, but I believe we already have RBAC in place for this.
