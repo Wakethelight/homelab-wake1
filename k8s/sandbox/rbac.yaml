@@ -14,15 +14,16 @@ metadata:
 type: kubernetes.io/service-account-token
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBindidng
+kind: RoleBinding
 metadata:
   name: scenario-player-edit
   namespace: sandbox
 subjects:
-- kind: ServiceAccount
-  name: scenario-player
-  namespace: sandbox
+  - kind: ServiceAccount
+    name: scenario-player
+    namespace: sandbox
 roleRef:
+  apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: edit
 ---
@@ -31,18 +32,19 @@ kind: ClusterRole
 metadata:
   name: scenario-player-lookup
 rules:
-- apiGroups: [""]
-  resources: ["namespaces", "nodes"]
-  verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["namespaces", "nodes"]
+    verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: scenario-player-lookup
 subjects:
-- kind: ServiceAccount
-  name: scenario-player
-  namespace: sandbox
+  - kind: ServiceAccount
+    name: scenario-player
+    namespace: sandbox
 roleRef:
+  apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: scenario-player-lookup
