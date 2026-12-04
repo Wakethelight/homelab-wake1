@@ -5,3 +5,12 @@ resources:
   - rbac.yaml
   - app.yaml
   - cronjobs.yaml
+configMapGenerator:
+  - name: scenario-engine
+    namespace: sandbox
+    files:
+      - scenarios.sh
+  - name: sandbox-baseline
+    namespace: sandbox
+    files:
+      - app.yaml
