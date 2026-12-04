@@ -45,6 +45,8 @@ spec:
                       --data-urlencode "status=$status" \
                       --data-urlencode "msg=$msg" \
                       || echo "kuma push failed (job result unchanged)" >&2
+                  else
+                    echo "KUMA_PUSH_URL not set, skipping push" >&2
                   fi
                   exit "$rc"
               envFrom:
@@ -101,6 +103,8 @@ spec:
                       --data-urlencode "status=$status" \
                       --data-urlencode "msg=$msg" \
                       || echo "kuma push failed (job result unchanged)" >&2
+                  else
+                    echo "KUMA_PUSH_URL not set, skipping push" >&2
                   fi
                   exit "$rc"
               envFrom:
