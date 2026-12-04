@@ -1,0 +1,175 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scenario-run
+  namespace: sandbox
+spec:
+  schedule: "0 0 1 1 *"            # never fires on its own; trigger it. Set a real schedule for surprise drills.
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          serviceAccountName: scenario-runner
+          restartPolicy: Never
+          containers:
+            - name: engine
+              image: alpine/k8s:1.37.2
+              command: ["bash", "/scripts/scenarios.sh", "run"]
+              env:
+                - name: URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: scenario-webhook
+                      key: url
+                      optional: true
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                - name: baseline
+                  mountPath: /baseline
+          volumes:
+            - name: scripts
+              configMap:
+                name: scenario-engine
+            - name: baseline
+              configMap:
+                name: sandbox-baseline
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scenario-reveal
+  namespace: sandbox
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          serviceAccountName: scenario-runner
+          restartPolicy: Never
+          containers:
+            - name: engine
+              image: alpine/k8s:1.37.2
+              command: ["bash", "/scripts/scenarios.sh", "reveal"]
+              env:
+                - name: URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: scenario-webhook
+                      key: url
+                      optional: true
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                - name: baseline
+                  mountPath: /baseline
+          volumes:
+            - name: scripts
+              configMap:
+                name: scenario-engine
+            - name: baseline
+              configMap:
+                name: sandbox-baseline
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scenario-reset
+  namespace: sandbox
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          serviceAccountName: scenario-runner
+          restartPolicy: Never
+          containers:
+            - name: engine
+              image: alpine/k8s:1.37.2
+              command: ["bash", "/scripts/scenarios.sh", "reset"]
+              env:
+                - name: URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: scenario-webhook
+                      key: url
+                      optional: true
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                - name: baseline
+                  mountPath: /baseline
+          volumes:
+            - name: scripts
+              configMap:
+                name: scenario-engine
+            - name: baseline
+              configMap:
+                name: sandbox-baseline
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scenario-check
+  namespace: sandbox
+spec:
+  schedule: "*/2 * * * *"
+  startingDeadlineSeconds: 90
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      ttlSecondsAfterFinished: 600
+      template:
+        spec:
+          serviceAccountName: scenario-runner
+          restartPolicy: Never
+          containers:
+            - name: engine
+              image: alpine/k8s:1.37.2
+              command: ["bash", "/scripts/scenarios.sh", "check"]
+              env:
+                - name: URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: scenario-webhook
+                      key: url
+                      optional: true
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                - name: baseline
+                  mountPath: /baseline
+          volumes:
+            - name: scripts
+              configMap:
+                name: scenario-engine
+            - name: baseline
+              configMap:
+                name: sandbox-baseline
