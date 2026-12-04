@@ -82,7 +82,7 @@ spec:
           containers:
             - name: wow
               image: alpine/k8s:1.37.2
-              command: ["sh", "/scripts/wow.sh", "nudge"]
+              command: ["sh", "-c"]
               args:
                 - |
                   # Run the job, then tell the Kuma Push monitor how it went.
