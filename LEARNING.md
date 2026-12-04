@@ -37,6 +37,26 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - `gh pr create --fill`: open a PR from the current branch, taking the title and body from your commit message.
 - `gh pr checks --watch`: follow the PR's CI checks until they finish.
 
-## At work I would check first
+## At work I would check first (daily Azure snapshot, about 15 minutes)
 
+**Is anything broken or about to be?**
+- Service Health, then Health history and Planned maintenance: Azure-side incidents touching my regions or services.
+- Monitor, then Alerts: alerts fired in the last 24h, any still unacknowledged.
+- Activity log failures: `az monitor activity-log list --offset 1d --query "[?status.value=='Failed']" -o table`
+- Backup center, then Jobs: any failed backup. Update Manager: machines with pending critical patches.
+
+**Did the security posture change?**
+- Defender for Cloud: secure score trend and new high-severity recommendations.
+- Azure Policy compliance: `az policy state summarize`. Look for a drop in compliant resources, not the absolute number.
+- Entra: sign-in failures, risky users (ID Protection), PIM activations, and new role assignments (Activity log, `Microsoft.Authorization/roleAssignments/write`).
+- Expiring credentials: Key Vault secrets and certs near expiry, and app registration secrets (Entra, App registrations).
+
+**Did the shape of the environment change?**
+- Resource Graph, public IPs: `az graph query -q "resources | where type =~ 'microsoft.network/publicipaddresses' | project name, resourceGroup, ip=properties.ipAddress"` (needs `az extension add --name resource-graph`).
+- Resource Graph, untagged resources and resources outside allowed regions.
+- NSGs allowing inbound from Any or 0.0.0.0/0. Gateway and tunnel status for VPN or ExpressRoute.
+- Azure Advisor: `az advisor recommendation list --category Security`, then Reliability.
+
+**Is money behaving?**
+- Cost analysis: yesterday vs the 7-day average, and cost anomalies. Budget alerts at risk.
 - At work, I want to create a dashboard or something in Azure that would be helpful to give something like a snapshot of the environment. Though I don't know what that really looks like. Maybe I need help creating a list of things I should check first in an Azure environment each day to get more familiar.

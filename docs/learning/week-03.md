@@ -33,8 +33,8 @@ The name resolved to the storage account's public IP, and the VM has no route to
 
 ## Kubernetes this week
 
-- Services / DNS / Endpoints: ... _(fill in)_
-- The three failure signatures: ... _(fill in)_
+- Services / DNS / Endpoints: this is done. move on. 
+- The three failure signatures: This is done. move on
 - Hands-on from the overflow work:
   - A CronJob's env from a ConfigMap or Secret is read when the job starts, so test with a fresh Job (`kubectl create job --from=cronjob/...`).
   - A read-only ServiceAccount plus ClusterRole plus ClusterRoleBinding lets a pod `get`/`list` cluster resources.
