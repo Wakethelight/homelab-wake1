@@ -55,7 +55,7 @@ spec:
                     secretKeyRef: { name: wow-webhook, key: url }
                 - name: KUMA_PUSH_URL
                   valueFrom:
-                    secretKeyRef: { name: wow-kuma-push, key: url, optional: true }
+                    secretKeyRef: { name: kuma-push, key: wow_weekly, optional: true }
               volumeMounts:
                 - { name: scripts, mountPath: /scripts }
           volumes:
@@ -83,12 +83,35 @@ spec:
             - name: wow
               image: alpine/k8s:1.37.2
               command: ["sh", "/scripts/wow.sh", "nudge"]
+              args:
+                - |
+                  # Run the job, then tell the Kuma Push monitor how it went.
+                  # The Job's own result is never changed by the push: exit code = wow.sh's.
+                  rc=0
+                  sh /scripts/wow.sh nudge || rc=$?
+                  if [ -n "${KUMA_PUSH_URL:-}" ]; then
+                    if [ "$rc" -eq 0 ]; then
+                      status=up
+                      msg="wow-nudge posted"
+                    else
+                      status=down
+                      msg="wow-nudge failed (exit $rc)"
+                    fi
+                    curl -fsS -m 10 --retry 3 -o /dev/null -G "$KUMA_PUSH_URL" \
+                      --data-urlencode "status=$status" \
+                      --data-urlencode "msg=$msg" \
+                      || echo "kuma push failed (job result unchanged)" >&2
+                  fi
+                  exit "$rc"
               envFrom:
                 - configMapRef: { name: lab-wow }
               env:
                 - name: URL
                   valueFrom:
                     secretKeyRef: { name: wow-webhook, key: url }
+                - name: KUMA_PUSH_URL
+                  valueFrom:
+                    secretKeyRef: { name: kuma-push, key: wow_nudge, optional: true }
               volumeMounts:
                 - { name: scripts, mountPath: /scripts }
           volumes:

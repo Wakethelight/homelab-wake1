@@ -24,8 +24,21 @@ spec:
                     secretKeyRef:
                       name: lab-pulse
                       key: url
+                - name: KUMA_PUSH_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: kuma-push
+                      key: lab_pulse
+                      optional: true
               command: ["sh", "-c"]
               args:
-                - >
-                  curl -fsS -m 10 -H "Content-Type: application/json"
-                  -d "{\"content\": \"$msg\"}" "$URL"
+                - |
+                  if curl -fsS -m 10 -H "Content-Type: application/json" -d "{\"content\": \"$msg\"}" "$URL"; then
+                    S=up; M=OK
+                  else
+                    S=down; M=discord-post-failed
+                  fi
+                  if [ -n "${KUMA_PUSH_URL:-}" ]; then
+                    curl -fsS -m 10 "${KUMA_PUSH_URL}?status=${S}&msg=${M}&ping=" >/dev/null || true
+                  fi
+                  [ "$S" = "up" ]
