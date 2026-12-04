@@ -61,6 +61,10 @@
         icon: azure.png
         href: https://portal.azure.com
         description: Azure subscription
+    - BitWarden:
+        icon: bitwarden.png
+        href: https://vault.bitwarden.com
+        description: Password manager
 - WoW-Stats:
     - Wokenrage:
         icon: mdi-sword
