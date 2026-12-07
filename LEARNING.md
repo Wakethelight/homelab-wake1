@@ -23,6 +23,11 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 | pi-node2 | 600MB/s SanDisk | | 498 | |
 | pi-node3 | 600MB/s SanDisk | | 627 | |
 
+- 2026-12-05 pi-node1 (replacement SSD): etcd fsync p99 277 usec, p99.9 68 ms and max 85 ms (measured while K3s was still settling after the join). Limit is 10,000 usec.
+- A new etcd member joins as a learner and is promoted automatically (journalctl -u k3s | grep -iE "learner|promot"). Check /readyz?verbose for [+]etcd ok.
+- K3s's bundled kubectl is the k3s binary and always reads /etc/rancher/k3s/config.yaml, which is why it prints permission warnings as a non-root user. A standalone upstream kubectl in ~/.local/bin avoids them without loosening file permissions.
+- Before rejoining a rebuilt node: delete the old Node object and any leftover node-password Secret, pin K3S_VERSION to match the running servers, and take an etcd snapshot first.
+- 
 ## Commands I keep looking up
 
 - `k get endpointslices -l kubernetes.io/service-name=web`: the pod IPs behind a Service.
