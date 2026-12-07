@@ -1,0 +1,21 @@
+controller:
+  replicaCount: 1
+  ingressClass:
+    name: f5
+    create: true
+    setAsDefaultIngress: false
+  watchNamespaceLabel: "ingress-controller=f5"
+  enableCustomResources: false
+  enableSnippets: false
+  service:
+    type: NodePort
+    httpPort:
+      nodePort: 30080
+    httpsPort:
+      nodePort: 30443
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
