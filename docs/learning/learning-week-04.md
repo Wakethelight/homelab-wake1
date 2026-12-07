@@ -23,6 +23,7 @@
 - `kubectl -n sandbox get secret scenario-player-token -o jsonpath='{.data.token}' | base64 -d` (print the token for Headlamp)
 - - `sudo k3s etcd-snapshot save --name <name>` then `sudo k3s etcd-snapshot ls` (snapshot before any etcd membership change)
 - `kubectl get --raw='/readyz?verbose' | grep -i etcd` (quick etcd health from the API)
+- helm template <release> <chart> --version <v> -f values.yaml | grep -n -E '<keys>': check that your values landed before you install.
 
 ## Kubernetes this week
 
@@ -33,6 +34,11 @@
 - A rolling update with a broken new pod leaves the old pods serving. It looks like a stuck rollout, not an outage.
 - Headlamp: Spawn Job runs a CronJob once, and a `headlamp-admin-token` Secret gives a permanent admin login.
 - K3s etcd status: node1 rejoined on 2026-12-05 (replacement SSD). 3 nodes Ready, 3 etcd members, so one node can reboot without losing the API. Still reboot one at a time and wait for Ready between each.
+- F5 NGINX Ingress Controller (chart 2.9.1, controller 5.8.1) now runs beside Traefik. It uses the f5 IngressClass, which is not the default, and a NodePort Service on 30080/30443. Traefik keeps 80/443, and the cluster now has three classes (traefik, tailscale, f5).
+controller.watchNamespaceLabel is what scopes F5 to namespaces labeled ingress-controller=f5. Removing the label made F5 return 404 for that host, and putting it back fixed it.
+- A class-less Ingress is not private to one controller. Traefik claims it because it's the default class, and F5 also processes it, so two controllers served one Ingress. Always set ingressClassName, which is the Week 5 break drill.
+- Helm silently ignores value keys it doesn't know. helm template | grep before the install proved each key landed (class name, args, NodePorts, image tag).
+- In bash, a variable is V=2.9.1. set V=... is cmd syntax and sets nothing.
 
 ## Azure study notes (AZ-700 / SC-500)
 
