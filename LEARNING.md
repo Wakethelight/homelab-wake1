@@ -49,6 +49,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - Monitor, then Alerts: alerts fired in the last 24h, any still unacknowledged.
 - Activity log failures: `az monitor activity-log list --offset 1d --query "[?status.value=='Failed']" -o table`
 - Backup center, then Jobs: any failed backup. Update Manager: machines with pending critical patches.
+- NVA or firewall in a hub: is IP forwarding enabled on its NIC, and does the UDR next hop point at an address something actually answers on? (Next hop says where traffic is sent, not whether it is forwarded.)
 
 **Did the security posture change?**
 - Defender for Cloud: secure score trend and new high-severity recommendations.

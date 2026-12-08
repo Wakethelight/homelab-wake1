@@ -37,14 +37,15 @@ module "vm_spoke1_test" {
 module "vm_hub_nva" {
   source = "../../modules/linux-vm"
 
-  name                 = "vm-hub-nva"
-  resource_group_name  = module.rg_compute.name
-  location             = module.rg_compute.location
-  subnet_id            = data.azurerm_subnet.hub_mgmt.id
-  admin_ssh_public_key = var.admin_ssh_public_key
-  private_ip_address   = var.vm_hub_nva_private_ip
-  auto_shutdown_time   = "2100"
-  tags                 = module.tags.tags
+  name                  = "vm-hub-nva"
+  resource_group_name   = module.rg_compute.name
+  location              = module.rg_compute.location
+  subnet_id             = data.azurerm_subnet.hub_mgmt.id
+  admin_ssh_public_key  = var.admin_ssh_public_key
+  private_ip_address    = var.vm_hub_nva_private_ip
+  auto_shutdown_time    = "2100"
+  ip_forwarding_enabled = true
+  tags                  = module.tags.tags
 
   custom_data = <<-EOT
     #cloud-config

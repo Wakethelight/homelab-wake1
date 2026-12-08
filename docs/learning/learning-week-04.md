@@ -13,6 +13,11 @@
 - A new etcd member joins as a learner and is promoted automatically. I confirmed it in `journalctl -u k3s | grep -iE "learner|promot"` and `/readyz?verbose` showing `[+]etcd ok`.
 - Before rejoining a rebuilt node: delete the stale Node object and any leftover node-password Secret, pin the K3s version to match the servers, and take an `etcd-snapshot save` first.
 - K3s's bundled kubectl is the k3s binary and reads the root-only /etc/rancher/k3s/config.yaml, which is why it printed three permission warnings. A standalone upstream kubectl in ~/.local/bin fixes it without loosening file permissions (that file holds the cluster token).
+- Built a hub NVA (`vm-hub-nva`, 10.60.1.4) in `lab-ephemeral` so the `rt-spoke1` default route finally has a next hop. It needs three things: NIC IP forwarding in Azure, `net.ipv4.ip_forward=1` in Linux, and an iptables MASQUERADE rule for the spoke subnet.
+- Debugged why the spoke could not reach the internet through it. I had left `ip_forwarding_enabled = true` out of the module call, because I typed the Terraform instead of pasting it. The NVA's own `curl` worked, since its source address is its own, but replies to the spoke carry a foreign source (1.1.1.1), which Azure drops at the NIC unless forwarding is on.
+- A packet capture on the NVA looked perfect (SYN in, NAT'd, reply received, reply forwarded), and the spoke still never got the reply. The OS can look healthy while Azure drops the packet at the NIC. Check the NIC flag before the OS.
+- NSGs are evaluated at the VM's NIC against the original destination, independent of the UDR next hop. I suspected the spoke NSG, and ruled it out with a temporary allow rule and `list-effective-nsg`. I also confirmed the spoke SYN got out, so there was no outbound block.
+- Ruling things out in order worked: next hop (`show-next-hop`), then ping to the NVA, then the NVA's sysctl and NAT counters, then `tcpdump`, then guest counters (`iptables` rules with no target) to prove the packet never reached the guest.
   
 ## Commands I looked up twice
 
@@ -24,6 +29,11 @@
 - - `sudo k3s etcd-snapshot save --name <name>` then `sudo k3s etcd-snapshot ls` (snapshot before any etcd membership change)
 - `kubectl get --raw='/readyz?verbose' | grep -i etcd` (quick etcd health from the API)
 - helm template <release> <chart> --version <v> -f values.yaml | grep -n -E '<keys>': check that your values landed before you install.
+- `az vm run-command invoke -g <rg> -n <vm> --command-id RunShellScript --scripts "<cmd>"` (run commands on a VM with no public IP and no SSH path; works through the Azure agent, ignores UDRs and NSGs)
+- `az network watcher show-next-hop -g <rg> --vm <vm> --source-ip <ip> --dest-ip <ip> -o table` (what route Azure picks for a destination)
+- `az network watcher test-ip-flow ... --direction Inbound|Outbound` (which NSG rule would match; stateless)
+- `az network nic show-effective-route-table -g <rg> -n <nic> -o table` and `az network nic list-effective-nsg -g <rg> -n <nic>` (what Azure actually applies to the NIC)
+- `az network nic show ... --query "{fwd:enableIPForwarding}"` (the property name is case-sensitive: `enableIPForwarding`; the wrong casing returns a blank, not an error)
 
 ## Kubernetes this week
 
@@ -47,6 +57,7 @@ controller.watchNamespaceLabel is what scopes F5 to namespaces labeled ingress-c
 - Daily "at work I would check first" list (12 items), now in LEARNING.md: service health, alerts, activity log failures, backup/update status, Defender secure score, Policy compliance, Entra sign-ins/PIM/role assignments, expiring credentials, Resource Graph for public IPs and untagged resources, NSG rules allowing Any inbound, Advisor, cost anomalies.
 - Week 4 plan written (`docs/week-04.md`): F5 NGINX Ingress beside Traefik, AZ-700 core networking, SC-500 identity plus a private AKS in Terraform, Prometheus + Grafana (needs node1 back).
 - `rt-spoke1` has a single route, `default-via-hub-nva` (0.0.0.0/0 to NVA 10.60.1.4), on `snet-spoke1-app`. For the Tuesday break drill, change this route's next hop and don't add a duplicate.
+- a path can look healthy in the capture (SYN in, NAT'd, reply forwarded) while Azure silently drops the packets at the NIC. Check the NIC flag before the OS
 
 ## Questions I still have
 
