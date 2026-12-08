@@ -18,6 +18,11 @@
 - A packet capture on the NVA looked perfect (SYN in, NAT'd, reply received, reply forwarded), and the spoke still never got the reply. The OS can look healthy while Azure drops the packet at the NIC. Check the NIC flag before the OS.
 - NSGs are evaluated at the VM's NIC against the original destination, independent of the UDR next hop. I suspected the spoke NSG, and ruled it out with a temporary allow rule and `list-effective-nsg`. I also confirmed the spoke SYN got out, so there was no outbound block.
 - Ruling things out in order worked: next hop (`show-next-hop`), then ping to the NVA, then the NVA's sysctl and NAT counters, then `tcpdump`, then guest counters (`iptables` rules with no target) to prove the packet never reached the guest.
+- Rebuilt `lab-digest` as a Discord embed: color by severity (green all clear, amber for pod problems, red for a missing or NotReady node), pod states, a healthy/total table by namespace, and restart counts. The formatting lives in pure functions in `summary.py`, so the unit tests need only the standard library.
+- Added `DRY=1` to `app/digest.py`. It prints the embed JSON without posting, so I can check the layout before a real send.
+- Moved the digest onto its Kuma Push monitor (`lab_digest` key in the `kuma-push` Secret). The job pushes `up` after Discord accepts the post, and `down` if the post or the cluster query fails. A degraded cluster is not a digest failure, because Kuma's other monitors cover that.
+- Mistake: I pasted a block one indent level too deep, so `restarting` was only defined inside a `for` loop. The tests caught it only in the empty-pod cases, which is a good reason to write edge-case tests.
+- Discord limits to remember: embed field values max out at 1024 characters, and the default Python `User-Agent` gets a 403 from Discord's edge.
   
 ## Commands I looked up twice
 
