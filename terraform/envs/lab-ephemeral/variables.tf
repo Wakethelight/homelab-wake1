@@ -25,3 +25,9 @@ variable "project" {
   type        = string
   default     = "ephwake"
 }
+
+variable "vm_hub_nva_private_ip" {
+  description = "Private IP address for the hub NVA VM."
+  type        = string
+  default     = "10.60.1.4"
+}

@@ -14,3 +14,9 @@ data "azurerm_subnet" "spoke1_app" {
   virtual_network_name = "vnet-spoke1"
   resource_group_name  = "rg-lab-core-net"
 }
+
+data "azurerm_subnet" "hub_mgmt" {
+  name                 = "snet-hub-mgmt"
+  virtual_network_name = "vnet-hub"
+  resource_group_name  = "rg-lab-core-net"
+}
