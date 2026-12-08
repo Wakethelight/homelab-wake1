@@ -33,3 +33,27 @@ module "vm_spoke1_test" {
   auto_shutdown_time   = "2100"
   tags                 = module.tags.tags
 }
+
+module "vm_hub_nva" {
+  source = "../../modules/linux-vm"
+
+  name                 = "vm-hub-nva"
+  resource_group_name  = module.rg_compute.name
+  location             = module.rg_compute.location
+  subnet_id            = data.azurerm_subnet.hub_mgmt.id
+  admin_ssh_public_key = var.admin_ssh_public_key
+  private_ip_address   = "var.vm_hub_nva_private_ip"
+  auto_shutdown_time   = "2100"
+  tags                 = module.tags.tags
+
+  custom_data = <<-EOT
+    #cloud-config
+    write_files:
+      - path: /etc/sysctl.d/99-nva.conf
+        content: |
+          net.ipv4.ip_forward = 1
+    runcmd:
+      - sysctl --system
+      - iptables -t nat -A POSTROUTING -s 10.61.1.0/24 -o eth0 -j MASQUERADE
+  EOT
+}
