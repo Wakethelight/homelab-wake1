@@ -8,7 +8,7 @@ from app import cluster, summary
 
 EXPECTED_NODES = int(os.environ.get("EXPECTED", "3"))
 
-app = FastAPI(title="Lab API", version="0.1.2")
+app = FastAPI(title="Lab API", version="0.1.3")
 
 
 @app.get("/healthz")

@@ -20,7 +20,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: digest
-              image: ghcr.io/wakethelight/lab-api:0.1.2
+              image: ghcr.io/wakethelight/lab-api:0.1.3
               imagePullPolicy: IfNotPresent
               command: ["python", "-m", "app.digest"]
               securityContext:
@@ -37,3 +37,9 @@ spec:
                     secretKeyRef:
                       name: lab-pulse
                       key: url
+                - name: KUMA_PUSH_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: kuma-push
+                      key: lab_digest
+                      optional: true

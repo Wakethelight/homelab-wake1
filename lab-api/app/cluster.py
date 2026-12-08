@@ -25,16 +25,18 @@ def collect() -> tuple[list[Node], list[Pod]]:
     pods = []
     for item in v1.list_pod_for_all_namespaces(_request_timeout=TIMEOUT_SECONDS).items:
         waiting = None
+        restarts = 0
         for cs in item.status.container_statuses or []:
-            if cs.state and cs.state.waiting:
+            restarts += cs.restart_count or 0
+            if waiting is None and cs.state and cs.state.waiting:
                 waiting = cs.state.waiting.reason or "Waiting"
-                break
         pods.append(
             Pod(
                 namespace=item.metadata.namespace,
                 name=item.metadata.name,
                 phase=item.status.phase or "Unknown",
                 waiting_reason=waiting,
+                restarts=restarts,
             )
         )
     return nodes, pods

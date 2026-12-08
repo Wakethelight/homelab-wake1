@@ -20,7 +20,7 @@ permissions:
 
 env:
   IMAGE: ghcr.io/wakethelight/lab-api
-  VERSION: "0.1.2" # bump here AND in k8s/pulse/lab-api.yaml + k8s/pulse/digest.yaml together
+  VERSION: "0.1.3" # bump here AND in k8s/pulse/lab-api.yaml + k8s/pulse/digest.yaml together
 
 jobs:
   test:
