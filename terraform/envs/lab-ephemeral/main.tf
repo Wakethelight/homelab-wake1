@@ -42,7 +42,7 @@ module "vm_hub_nva" {
   location             = module.rg_compute.location
   subnet_id            = data.azurerm_subnet.hub_mgmt.id
   admin_ssh_public_key = var.admin_ssh_public_key
-  private_ip_address   = "var.vm_hub_nva_private_ip"
+  private_ip_address   = var.vm_hub_nva_private_ip
   auto_shutdown_time   = "2100"
   tags                 = module.tags.tags
 
