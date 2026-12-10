@@ -58,3 +58,78 @@ module "vm_hub_nva" {
       - iptables -t nat -A POSTROUTING -s 10.61.1.0/24 -o eth0 -j MASQUERADE
   EOT
 }
+
+
+resource "azurerm_user_assigned_identity" "aks" {
+  name                = "id-aks-lab-eph"
+  resource_group_name = module.rg_compute.name
+  location            = module.rg_compute.location
+  tags                = module.tags.tags
+}
+
+resource "azurerm_role_assignment" "aks_subnet" {
+  scope                = data.azurerm_subnet.spoke1_aks.id
+  role_definition_name = "Network Contributor"
+  principal_id         = azurerm_user_assigned_identity.aks.principal_id
+}
+
+resource "azurerm_role_assignment" "aks_dns_zone" {
+  scope                = data.azurerm_private_dns_zone.aks.id
+  role_definition_name = "Private DNS Zone Contributor"
+  principal_id         = azurerm_user_assigned_identity.aks.principal_id
+}
+
+resource "azurerm_kubernetes_cluster" "lab" {
+  name                       = "aks-lab-eph"
+  resource_group_name        = module.rg_compute.name
+  location                   = module.rg_compute.location
+  dns_prefix_private_cluster = "aks-lab-eph"
+  kubernetes_version         = var.aks_kubernetes_version
+  sku_tier                   = "Free"
+  private_cluster_enabled    = true
+  private_dns_zone_id        = data.azurerm_private_dns_zone.aks.id
+  local_account_disabled     = true
+  oidc_issuer_enabled        = true
+  workload_identity_enabled  = true
+  tags                       = module.tags.tags
+
+  default_node_pool {
+    name            = "system"
+    vm_size         = var.aks_vm_size
+    node_count      = 1
+    vnet_subnet_id  = data.azurerm_subnet.spoke1_aks.id
+    os_disk_size_gb = 32
+    tags            = module.tags.tags
+
+    upgrade_settings {
+      max_surge                     = "10%"
+      drain_timeout_in_minutes      = 0
+      node_soak_duration_in_minutes = 0
+    }
+  }
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.aks.id]
+  }
+
+  azure_active_directory_role_based_access_control {
+    azure_rbac_enabled     = false
+    admin_group_object_ids = [var.aks_admin_group_object_id]
+  }
+
+  network_profile {
+    network_plugin      = "azure"
+    network_plugin_mode = "overlay"
+    pod_cidr            = "10.244.0.0/16"
+    service_cidr        = "10.245.0.0/16"
+    dns_service_ip      = "10.245.0.10"
+    outbound_type       = var.aks_outbound_type
+    load_balancer_sku   = "standard"
+  }
+
+  depends_on = [
+    azurerm_role_assignment.aks_subnet,
+    azurerm_role_assignment.aks_dns_zone,
+  ]
+}

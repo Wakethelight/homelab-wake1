@@ -397,7 +397,7 @@ nslookup <the fqdn>
 Unlink the spoke VNet from the private zone:
 
 ```powershell
-az network private-dns link vnet delete -g rg-lab-core-net -z privatelink.eastus.azmk8s.io -n link-spoke1 --yes
+az network private-dns link vnet delete -g rg-lab-core-net -z privatelink.eastus.azmk8s.io -n link-aks-spoke1 --yes
 ```
 
 - Wait a minute, then run the spoke `nslookup` again. **Predict:** it fails to resolve. The cluster is healthy, and nothing from the spoke can find its API.

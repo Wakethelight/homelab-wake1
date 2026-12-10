@@ -5,3 +5,5 @@ owner           = "lab"
 
 # Your whole .pub line:
 admin_ssh_public_key = "ssh-ed25519 AAAA... azure-lab-vm"
+
+aks_admin_group_object_id = "00000000-0000-0000-0000-000000000000"
