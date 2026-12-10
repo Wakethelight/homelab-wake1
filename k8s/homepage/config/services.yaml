@@ -32,6 +32,11 @@
         href: https://headlamp.tail1e129f.ts.net
         description: Kubernetes console
         siteMonitor: http://headlamp.headlamp.svc:80   # verify service name and port: kubectl -n headlamp get svc
+    - Grafana:
+        icon: grafana.png
+        href: https://grafana.tail1e129f.ts.net
+        description: Grafana dashboard
+        siteMonitor: http://grafana.monitoring.svc:80   # verify service name and port: kubectl -n monitoring get svc
     - Lab API:
         icon: mdi-api
         description: Cluster status from lab-api

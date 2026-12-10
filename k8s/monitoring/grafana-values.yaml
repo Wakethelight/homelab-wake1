@@ -17,8 +17,8 @@ resources:
 
 grafana.ini:
   server:
-    domain: grafana.lab.internal
-    root_url: http://grafana.lab.internal/
+    domain: grafana.tail1e129f.ts.net
+    root_url: https://grafana.tail1e129f.ts.net/
   analytics:
     reporting_enabled: false
     check_for_updates: false
