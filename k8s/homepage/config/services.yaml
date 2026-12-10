@@ -37,6 +37,13 @@
         href: https://grafana.tail1e129f.ts.net
         description: Grafana dashboard
         siteMonitor: http://grafana.monitoring.svc:80   # verify service name and port: kubectl -n monitoring get svc
+        widget:
+          type: grafana
+          url: http://grafana.monitoring.svc:80
+          version: 2
+          username: "{{HOMEPAGE_VAR_GRAFANA_USER}}"
+          password: "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}"
+          fields: ["dashboards", "datasources", "alertstriggered"]
     - Lab API:
         icon: mdi-api
         description: Cluster status from lab-api

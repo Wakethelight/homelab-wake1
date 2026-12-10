@@ -61,6 +61,12 @@ spec:
           env:
             - name: HOMEPAGE_ALLOWED_HOSTS
               value: home.lab.internal,home.tail1e129f.ts.net
+            - name: HOMEPAGE_VAR_GRAFANA_USER
+              valueFrom:
+                secretKeyRef: { name: homepage-grafana, key: user }
+            - name: HOMEPAGE_VAR_GRAFANA_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: homepage-grafana, key: password }
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { memory: 384Mi }
