@@ -1,0 +1,40 @@
+# prometheus-community/prometheus 31.1.0 (app v3.16.0). Keys checked against `helm show values` in step 2.
+alertmanager:
+  enabled: false
+
+prometheus-pushgateway:
+  enabled: false
+
+kube-state-metrics:
+  enabled: true
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 192Mi
+
+prometheus-node-exporter:
+  enabled: true
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      memory: 96Mi
+
+server:
+  global:
+    scrape_interval: 60s
+    evaluation_interval: 60s
+  retention: 7d
+  retentionSize: 8GB
+  persistentVolume:
+    enabled: true
+    size: 10Gi          # no storageClass set: K3s default (local-path)
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
