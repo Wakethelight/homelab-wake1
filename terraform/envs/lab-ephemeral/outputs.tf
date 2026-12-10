@@ -17,3 +17,11 @@ output "private_endpoint_ip" {
   value       = azurerm_private_endpoint.pl_blob.private_service_connection[0].private_ip_address
   description = "IP of the private endpoint."
 }
+
+output "aks_name" {
+  value = azurerm_kubernetes_cluster.lab.name
+}
+
+output "aks_private_fqdn" {
+  value = azurerm_kubernetes_cluster.lab.private_fqdn
+}
