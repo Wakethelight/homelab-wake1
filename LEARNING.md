@@ -12,6 +12,7 @@ How this works:
 - [Week 1 (Nov 16 2026): Azure foundation](docs/learning/week-01.md)
 - [Week 2 (Nov 23 2026): Azure Policy as Code](docs/learning/week-02.md)
 - [Week 3 (Nov 30 2026): Private Link and private DNS](docs/learning/week-03.md)
+- [Week 4 (Dec 7 2026): F5 ingress, hub NVA, private AKS, Prometheus + Grafana](docs/learning/learning-week-04.md)
 
 ## Benchmarks (Week 0)
 

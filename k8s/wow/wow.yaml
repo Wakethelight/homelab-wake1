@@ -5,7 +5,7 @@ metadata:
   namespace: pulse
 data:
   REGION: "us"
-  CHARS: "Wokenrage:Area52 Wakethefel:Area52 Wokenchi:Area52 Wakemydead:Area52 Wakethelight:Zuljin"
+  CHARS: "Wokenrage:Area52 Wakethefel:Area52 Wokenchi:Area52 Wakemydead:Area52 Wakemylight:Area52"
 ---
 apiVersion: batch/v1
 kind: CronJob

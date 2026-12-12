@@ -23,7 +23,12 @@
 - Moved the digest onto its Kuma Push monitor (`lab_digest` key in the `kuma-push` Secret). The job pushes `up` after Discord accepts the post, and `down` if the post or the cluster query fails. A degraded cluster is not a digest failure, because Kuma's other monitors cover that.
 - Mistake: I pasted a block one indent level too deep, so `restarting` was only defined inside a `for` loop. The tests caught it only in the empty-pod cases, which is a good reason to write edge-case tests.
 - Discord limits to remember: embed field values max out at 1024 characters, and the default Python `User-Agent` gets a 403 from Discord's edge.
-  
+- Private DNS zone links are named resources. My break-it command used `link-spoke1`, but Terraform calls it `link-aks-spoke1`, so the delete hit nothing and `terraform plan` correctly said "no changes". Check the real names with `az network private-dns link vnet list` before a break drill.
+- `terraform plan` showed `upgrade_settings` and `tags = {}` drifting on the AKS `default_node_pool`. Azure fills in defaults (10% surge, 0 drain, 0 soak) that the config does not declare. Declaring them, and tagging the pool with `module.tags.tags`, makes the plan clean.
+- A scaled-to-zero target does not show `up == 0`. Service discovery drops it, so an exporter-gone alert has to use `absent()`.
+- The Homepage Grafana widget reads server stats, and Grafana limits those to a server admin. An org Admin, Editor or Viewer, and a service account, cannot do it. I accepted the Grafana Admin flag on a dedicated `homepage` user as a lab trade-off.
+- Tailscale Ingress gives HTTPS and needs no DNS record, so Grafana is tailnet-only, with `kubectl port-forward` as the fallback.
+
 ## Commands I looked up twice
 
 - `kubectl apply -k k8s/sandbox/` (apply the kustomization, not `-f`)
@@ -39,6 +44,10 @@
 - `az network watcher test-ip-flow ... --direction Inbound|Outbound` (which NSG rule would match; stateless)
 - `az network nic show-effective-route-table -g <rg> -n <nic> -o table` and `az network nic list-effective-nsg -g <rg> -n <nic>` (what Azure actually applies to the NIC)
 - `az network nic show ... --query "{fwd:enableIPForwarding}"` (the property name is case-sensitive: `enableIPForwarding`; the wrong casing returns a blank, not an error)
+- `az network private-dns link vnet list -g rg-lab-core-net -z privatelink.eastus.azmk8s.io --query "[].name" -o tsv`
+- `helm show chart oci://ghcr.io/prometheus-community/charts/prometheus | grep -E '^(version|appVersion):'` (same for the Grafana chart)
+- `kubectl -n monitoring port-forward svc/prometheus-server 9090:80`
+
 
 ## Kubernetes this week
 
@@ -54,7 +63,8 @@ controller.watchNamespaceLabel is what scopes F5 to namespaces labeled ingress-c
 - A class-less Ingress is not private to one controller. Traefik claims it because it's the default class, and F5 also processes it, so two controllers served one Ingress. Always set ingressClassName, which is the Week 5 break drill.
 - Helm silently ignores value keys it doesn't know. helm template | grep before the install proved each key landed (class name, args, NodePorts, image tag).
 - In bash, a variable is V=2.9.1. set V=... is cmd syntax and sets nothing.
-
+- Prometheus chart 31.1.0 and Grafana chart 15.0.0 in namespace `monitoring`: 60 s scrape, 7 d or 8 GB retention, `local-path` PVCs (pinned to one node, not durable), Grafana at `https://grafana.tail1e129f.ts.net`. Imported dashboards 1860 and 15757.
+  
 ## Azure study notes (AZ-700 / SC-500)
 
 - Defender for Cloud: foundational CSPM is free, and each paid plan has a 30-day trial. Plan to learn the free tier and watch costs before enabling any paid plan.
@@ -71,6 +81,8 @@ controller.watchNamespaceLabel is what scopes F5 to namespaces labeled ingress-c
 - When should the lab-digest Kuma monitor go live? It waits for lab-api 0.1.3.
 - - The fsync test showed p99.9 spikes of 68-85 ms on node1 while it was still settling after the join. Do they go away when the node is idle? (Re-run the test and count `request stats` warnings in the k3s journal.)
 - I rebooted node3 to test fault tolerance, but it came back too fast to see NotReady. Redo it with `kubectl get nodes -w` running in a second session to see the API stay up.
+- What does Prometheus actually use in memory over a few days? The 150 to 400 Mi figure was an estimate.
+- Can GitHub Actions reach a private AKS cluster only through an in-network runner, or does `az aks command invoke` work with local accounts disabled?
 
 ## Next week
 
