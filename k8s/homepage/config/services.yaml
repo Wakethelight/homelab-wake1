@@ -154,13 +154,13 @@
               label: Best
               format: number
               prefix: "+"
-    - Wakethelight:
+    - Wakemylight:
         icon: mdi-sword
-        href: https://raider.io/characters/us/zuljin/Wakethelight
-        description: Mythic+ · Zul'jin
+        href: https://raider.io/characters/us/area-52/Wakemylight
+        description: Mythic+ · Area 52
         widget:
           type: customapi
-          url: "https://raider.io/api/v1/characters/profile?region=us&realm=Zuljin&name=Wakethelight&fields=mythic_plus_scores_by_season:current,mythic_plus_weekly_highest_level_runs"
+          url: "https://raider.io/api/v1/characters/profile?region=us&realm=Area52&name=Wakemylight&fields=mythic_plus_scores_by_season:current,mythic_plus_weekly_highest_level_runs"
           refreshInterval: 900000
           mappings:
             - field: mythic_plus_scores_by_season.0.scores.all
