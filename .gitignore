@@ -31,3 +31,6 @@ __pycache__/
 .venv/
 
 CLAUDE.local.md
+
+# Personal copy of the Pi runbook with real values (template: docs/pi-lab.md)
+docs/pi-lab.local.md

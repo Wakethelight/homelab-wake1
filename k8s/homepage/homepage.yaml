@@ -55,7 +55,7 @@ spec:
       serviceAccountName: homepage
       containers:
         - name: homepage
-          image: ghcr.io/gethomepage/homepage:latest   # pin a real tag, see below
+          image: ghcr.io/gethomepage/homepage:latest   # on purpose, see CLAUDE-CONTEXT.md
           ports:
             - containerPort: 3000
           env:

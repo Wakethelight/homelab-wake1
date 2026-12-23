@@ -154,7 +154,7 @@ sudo bash ~/pi/scripts/gateway-reserve.sh <mac-of-node3> pi-node3 10.50.0.13
 Reboot each node so it picks up its new address (from your PC, using the lease IP you saw):
 
 ```powershell
-ssh <user>@<leased-ip> 'sudo reboot'
+ssh -t <user>@<leased-ip> 'sudo reboot'
 ```
 
 When they're back:
@@ -177,8 +177,8 @@ Expected: SSH is `True` for all four hosts. Port 6443 is `False` until K3s is in
 $u = '<user>'
 foreach ($n in 'pi-node1','pi-node2','pi-node3') {
   scp -r .\pi "$u@${n}:~/"
-  ssh $n 'sudo bash ~/pi/scripts/node-prep.sh'
-  ssh $n 'sudo reboot'
+  ssh -t $n 'sudo bash ~/pi/scripts/node-prep.sh'
+  ssh -t $n 'sudo reboot'
 }
 ```
 
@@ -272,7 +272,7 @@ kubectl -n smoke get pods -o wide        # one pod per node
 **Lose a node:**
 
 ```powershell
-ssh pi-node3 'sudo poweroff'
+ssh -t pi-node3 'sudo poweroff'
 kubectl get nodes                         # node3 goes NotReady; the API still answers (2 of 3 etcd members)
 ```
 
@@ -281,7 +281,7 @@ Wait about 5 minutes and watch `kubectl -n smoke get pods -o wide`: pods from no
 **Take an etcd snapshot:**
 
 ```powershell
-ssh pi-node1 'sudo k3s etcd-snapshot save --name week0; sudo k3s etcd-snapshot ls'
+ssh -t pi-node1 'sudo k3s etcd-snapshot save --name week0; sudo k3s etcd-snapshot ls'
 kubectl delete ns smoke
 ```
 
