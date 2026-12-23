@@ -13,7 +13,8 @@ How this works:
 - [Week 2 (Nov 23 2026): Azure Policy as Code](docs/learning/week-02.md)
 - [Week 3 (Nov 30 2026): Private Link and private DNS](docs/learning/week-03.md)
 - [Week 4 (Dec 7 2026): F5 ingress, hub NVA, private AKS, Prometheus + Grafana](docs/learning/learning-week-04.md)
-
+- [Week 5 (Dec 22 2026): AKS policy, private Key Vault, triage agent v0](docs/learning/learning-week-05.md)
+  
 ## Benchmarks (Week 0)
 
 Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile fdatasync under 10,000 usec (10 ms).

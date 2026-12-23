@@ -111,7 +111,7 @@ Optional builds for when I have the interest and the time. This is separate from
 
 ## C. Monitoring and observability
 
-- [ ] **C1. lab-api `/metrics` endpoint (release 0.1.4)** · M · free
+- [ ] **C1. lab-api `/metrics` endpoint (release 0.1.5)** · M · free
   - **TL;DR:** Add `prometheus-client`, expose `/metrics`, and annotate the Service so Prometheus scrapes it. Bump the version in all four places.
   - **Done when:** Prometheus shows the target up and one custom gauge in Grafana.
 - [ ] **C2. WoW Mythic+ score graph** · M · free · needs C1
