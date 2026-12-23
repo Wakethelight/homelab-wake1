@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run on the PC in Git Bash, logged in to az. Fills in secret-demo.yaml and applies it to the
 # private cluster through "az aks command invoke". The IDs stay out of the repo.
+# PowerShell twin: apply.ps1. Change both together.
 set -euo pipefail
 cd "$(dirname "$0")"
 VAULT="${VAULT:-kv-ephwake-lab1}"

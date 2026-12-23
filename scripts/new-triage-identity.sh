@@ -2,6 +2,7 @@
 # One-time, run by a person on the PC in Git Bash. Creates the Entra identity for the triage agent
 # on the Pi cluster and lets it call models on one Foundry account, nothing else.
 # Run it again to rotate: it adds a new secret and leaves the old one working until you remove it.
+# PowerShell twin: new-triage-identity.ps1. Change both together.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash rewrites arguments that start with "/" (scopes)
 

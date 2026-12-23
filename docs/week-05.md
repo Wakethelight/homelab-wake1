@@ -2,7 +2,7 @@
 
 **Shortcut:** `week-05-new-files.zip` holds every new file at its right path. Unzip it in the repo root, then make only the small edits this doc marks as "append" or "change".
 
-PC commands are for Git Bash.
+From Session 4 on, PC commands are for PowerShell, with a bash version where the two differ. Sessions 1 to 3 use Git Bash.
 
 Holiday pace: seven short sessions, in order, on any days you like. Skipping a day costs nothing.
 
@@ -821,7 +821,7 @@ Make the folder `k8s/aks-platform/`.
 **`k8s/aks-platform/secret-demo.yaml`**
 
 ```yaml
-# Template: apply.sh fills in the __NAMES__. No secret in here, and no secret in Kubernetes either.
+# Template: apply.ps1 (or apply.sh) fills in the __NAMES__. No secret in here, and no secret in Kubernetes either.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -900,12 +900,51 @@ spec:
               secretProviderClass: platform-vault
 ```
 
+The next two scripts do the same job. Run the one that fits your shell.
+
+**`k8s/aks-platform/apply.ps1`**
+
+```powershell
+# Run on the PC in PowerShell, logged in to az. Fills in secret-demo.yaml and applies it to the
+# private cluster through "az aks command invoke". The IDs stay out of the repo.
+# Bash twin: apply.sh. Change both together.
+param(
+    [string]$Vault = 'kv-ephwake-lab1',
+    [string]$ResourceGroup = 'rg-lab-eph-compute',
+    [string]$Cluster = 'aks-lab-eph'
+)
+$ErrorActionPreference = 'Stop'
+
+$clientId = az identity show -g rg-lab-core-platform -n id-aks-vault-reader --query clientId -o tsv
+$tenantId = az account show --query tenantId -o tsv
+if (-not $clientId -or -not $tenantId) { throw 'Could not read the IDs from Azure. Run az login first.' }
+
+$yaml = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'secret-demo.yaml'))
+$yaml = $yaml.Replace('__CLIENT_ID__', $clientId).Replace('__TENANT_ID__', $tenantId).Replace('__VAULT__', $Vault)
+
+# The filled-in copy goes to a temp folder, never the repo. WriteAllText writes UTF-8 without a BOM.
+$tmp = Join-Path ([IO.Path]::GetTempPath()) "aks-platform-$PID"
+New-Item -ItemType Directory -Path $tmp | Out-Null
+Push-Location $tmp
+try {
+    [IO.File]::WriteAllText((Join-Path $tmp 'secret-demo.yaml'), $yaml)
+    az aks command invoke -g $ResourceGroup -n $Cluster --file secret-demo.yaml `
+        --command "kubectl apply -f secret-demo.yaml && kubectl -n platform rollout status deploy/secret-demo --timeout=50s"
+    if ($LASTEXITCODE -ne 0) { throw "az aks command invoke failed (exit code $LASTEXITCODE)." }
+}
+finally {
+    Pop-Location
+    Remove-Item -Recurse -Force $tmp
+}
+```
+
 **`k8s/aks-platform/apply.sh`**
 
 ```bash
 #!/usr/bin/env bash
 # Run on the PC in Git Bash, logged in to az. Fills in secret-demo.yaml and applies it to the
 # private cluster through "az aks command invoke". The IDs stay out of the repo.
+# PowerShell twin: apply.ps1. Change both together.
 set -euo pipefail
 cd "$(dirname "$0")"
 VAULT="${VAULT:-kv-ephwake-lab1}"
@@ -992,9 +1031,9 @@ spec:
 
 Actions tab, **terraform-lab-dispatch**, `main`, `apply`. About 10 minutes.
 
-Meanwhile, in Git Bash on the PC, try the normal way to write a secret:
+Meanwhile, in PowerShell on the PC, try the normal way to write a secret:
 
-```bash
+```powershell
 az keyvault secret set --vault-name kv-ephwake-lab1 -n demo-message --value test
 ```
 
@@ -1002,30 +1041,47 @@ az keyvault secret set --vault-name kv-ephwake-lab1 -n demo-message --value test
 
 Now go around it through the management plane:
 
-```bash
-SUB=$(az account show --query id -o tsv | tr -d '\r')
-echo '{"properties":{"value":"hello-from-the-vault"}}' > demo-secret.json
-az rest --method put --body @demo-secret.json --query name \
-  --url "https://management.azure.com/subscriptions/$SUB/resourceGroups/rg-lab-core-platform/providers/Microsoft.KeyVault/vaults/kv-ephwake-lab1/secrets/demo-message?api-version=2023-07-01"
-rm demo-secret.json
+```powershell
+$sub  = az account show --query id -o tsv
+$body = "$env:TEMP\demo-secret.json"
+'{"properties":{"value":"hello-from-the-vault"}}' | Set-Content $body -Encoding ascii
+$url  = "https://management.azure.com/subscriptions/$sub/resourceGroups/rg-lab-core-platform/providers/Microsoft.KeyVault/vaults/kv-ephwake-lab1/secrets/demo-message?api-version=2023-07-01"
+az rest --method put --url $url --body "@$body" --query name -o tsv
+Remove-Item $body
 ```
 
-- **Predict:** it works and prints `"demo-message"`.
+In bash, the same thing:
+
+```bash
+SUB=$(az account show --query id -o tsv | tr -d '\r')
+echo '{"properties":{"value":"hello-from-the-vault"}}' > /tmp/demo-secret.json
+(cd /tmp && az rest --method put --body @demo-secret.json --query name -o tsv \
+  --url "https://management.azure.com/subscriptions/$SUB/resourceGroups/rg-lab-core-platform/providers/Microsoft.KeyVault/vaults/kv-ephwake-lab1/secrets/demo-message?api-version=2023-07-01")
+rm /tmp/demo-secret.json
+```
+
+- **Predict:** it works and prints `demo-message`.
 - **The lesson:** this call goes to Azure Resource Manager, so the vault's network rules and data roles never see it. It cannot read a value back, but anyone with Contributor can overwrite one. When you review who can touch a vault, look at both planes.
 
 ## 4.3 Wait for the policies
 
+```powershell
+function aks { az aks command invoke -g rg-lab-eph-compute -n aks-lab-eph @args }
+aks --command "kubectl get nodes; kubectl get constrainttemplates"
+```
+
+In bash, define the helper like this instead. Every `aks` command after it is the same in both shells:
+
 ```bash
 aks() { az aks command invoke -g rg-lab-eph-compute -n aks-lab-eph "$@"; }
-aks --command "kubectl get nodes; kubectl get constrainttemplates"
 ```
 
 - **Predict:** one node Ready, and after a while three templates whose names mention privileged containers, container limits and allowed images. Microsoft says the first sync can take up to 20 minutes. Do not test before they appear, or everything will be allowed.
 
 ## 4.4 The good path
 
-```bash
-bash k8s/aks-platform/apply.sh
+```powershell
+.\k8s\aks-platform\apply.ps1   # bash: bash k8s/aks-platform/apply.sh
 aks --command "kubectl -n platform logs deploy/secret-demo"
 ```
 
@@ -1039,7 +1095,7 @@ Predict each one before you run it.
 
 **1. A privileged pod**
 
-```bash
+```powershell
 cd k8s/aks-platform
 aks --file bad-privileged.yaml --command "kubectl apply -f bad-privileged.yaml"
 ```
@@ -1048,7 +1104,7 @@ aks --file bad-privileged.yaml --command "kubectl apply -f bad-privileged.yaml"
 
 **2. The wrong registry, with no limits**
 
-```bash
+```powershell
 aks --file bad-registry.yaml --command "kubectl apply -f bad-registry.yaml"
 ```
 
@@ -1056,7 +1112,7 @@ aks --file bad-registry.yaml --command "kubectl apply -f bad-registry.yaml"
 
 **3. The wrong identity**
 
-```bash
+```powershell
 aks --file bad-identity.yaml --command "kubectl apply -f bad-identity.yaml && sleep 25; kubectl -n platform describe pod bad-identity | tail -15"
 cd ../..
 ```
@@ -1065,10 +1121,8 @@ cd ../..
 
 **4. The wrong subnet**
 
-```bash
-az vm run-command invoke -g rg-lab-eph-compute -n vm-spoke1-test --command-id RunShellScript \
-  --scripts "getent hosts kv-ephwake-lab1.vault.azure.net; curl -sS -m 5 https://kv-ephwake-lab1.vault.azure.net/healthstatus" \
-  --query "value[0].message" -o tsv
+```powershell
+az vm run-command invoke -g rg-lab-eph-compute -n vm-spoke1-test --command-id RunShellScript --scripts "getent hosts kv-ephwake-lab1.vault.azure.net; curl -sS -m 5 https://kv-ephwake-lab1.vault.azure.net/healthstatus" --query "value[0].message" -o tsv
 ```
 
 - **Predict:** the name resolves to the same `10.61.2.x` address as the pod saw, and then the connection times out. DNS is fine and routing is fine. The NSG rule says only the AKS subnet may talk to anything labeled `asg-vault-pe`.
@@ -1080,10 +1134,12 @@ az vm run-command invoke -g rg-lab-eph-compute -n vm-spoke1-test --command-id Ru
 
 - **Predict:** the private endpoint, the federated credential and the cluster go. The vault, the secret and the managed identity stay.
 
-```bash
-git switch main && git pull
+```powershell
+git switch main
+git pull
 git switch -c lab/week-05-agent
 git add k8s/aks-platform/secret-demo.yaml k8s/aks-platform/bad-privileged.yaml k8s/aks-platform/bad-registry.yaml k8s/aks-platform/bad-identity.yaml
+git add k8s/aks-platform/apply.ps1 docs/week-05.md
 git add --chmod=+x k8s/aks-platform/apply.sh
 git commit -m "AKS vault demo and policy break tests"
 ```
@@ -1960,7 +2016,65 @@ case "${DONE:-}" in *Complete*) ;; *) echo "Job $JOB did not complete: ${DONE:-s
 ```
 
 
-And the one-time identity script, `scripts/new-triage-identity.sh`:
+And the one-time identity script, in both versions:
+
+**`scripts/new-triage-identity.ps1`**
+
+```powershell
+# One-time, run by a person on the PC in PowerShell. Creates the Entra identity for the triage agent
+# on the Pi cluster and lets it call models on one Foundry account, nothing else.
+# Run it again to rotate: it adds a new secret and leaves the old one working until you remove it.
+# Bash twin: new-triage-identity.sh. Change both together.
+param(
+    [string]$Foundry = 'aif-ephwake-lab1',
+    [string]$EndDate = '2027-03-31'
+)
+$ErrorActionPreference = 'Stop'
+$name = 'sp-lab-triage'
+
+# A failed az command does not stop PowerShell by itself, so check after each one.
+function Assert-Az([string]$Step) {
+    if ($LASTEXITCODE -ne 0) { throw "$Step failed (az exit code $LASTEXITCODE)." }
+}
+
+$tenantId = az account show --query tenantId -o tsv
+Assert-Az 'Reading the tenant'
+$scope = az cognitiveservices account show -g rg-lab-core-platform -n $Foundry --query id -o tsv
+Assert-Az "Finding Foundry account $Foundry (apply lab-core first)"
+
+$appId = az ad app list --filter "displayName eq '$name'" --query "[0].appId" -o tsv
+Assert-Az 'Looking up the app'
+if (-not $appId) {
+    $appId = az ad app create --display-name $name --query appId -o tsv
+    Assert-Az 'Creating the app'
+    Write-Host "Created app $name"
+}
+
+$spId = az ad sp list --filter "appId eq '$appId'" --query "[0].id" -o tsv
+Assert-Az 'Looking up the service principal'
+if (-not $spId) {
+    $spId = az ad sp create --id $appId --query id -o tsv
+    Assert-Az 'Creating the service principal'
+    Start-Sleep -Seconds 15   # a new principal takes a moment to be visible everywhere
+}
+
+az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal `
+    --role "Cognitive Services OpenAI User" --scope $scope --output none
+Assert-Az 'Assigning the role'
+
+$secret = az ad app credential reset --id $appId --append --display-name pi-cluster `
+    --end-date $EndDate --query password -o tsv --only-show-errors
+Assert-Az 'Creating the client secret'
+
+# Write-Host, not Write-Output, so the secret cannot be piped into a file by accident.
+Write-Host ''
+Write-Host 'Put these in Bitwarden now (item: sp-lab-triage). The secret is shown once.'
+Write-Host "  tenant:   $tenantId"
+Write-Host "  client:   $appId"
+Write-Host "  secret:   $secret"
+Write-Host "  endpoint: https://$Foundry.openai.azure.com"
+Write-Host "  expires:  $EndDate"
+```
 
 **`scripts/new-triage-identity.sh`**
 
@@ -1969,6 +2083,7 @@ And the one-time identity script, `scripts/new-triage-identity.sh`:
 # One-time, run by a person on the PC in Git Bash. Creates the Entra identity for the triage agent
 # on the Pi cluster and lets it call models on one Foundry account, nothing else.
 # Run it again to rotate: it adds a new secret and leaves the old one working until you remove it.
+# PowerShell twin: new-triage-identity.ps1. Change both together.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash rewrites arguments that start with "/" (scopes)
 
@@ -2006,7 +2121,6 @@ echo "  endpoint: https://$FOUNDRY.openai.azure.com"
 echo "  expires:  $END_DATE"
 ```
 
-
 ## 5.4 Ship it
 
 ```bash
@@ -2014,6 +2128,7 @@ git add lab-api/app/triage_core.py lab-api/app/triage.py lab-api/app/main.py lab
 git add .github/workflows/lab-api.yml k8s/pulse/lab-api.yaml k8s/pulse/digest.yaml
 git add k8s/triage/namespace.yaml k8s/triage/rbac.yaml k8s/triage/cronjob.yaml k8s/triage/kustomization.yaml
 git add --chmod=+x k8s/triage/apply.sh k8s/triage/create-secrets.sh k8s/triage/run.sh scripts/new-triage-identity.sh
+git add scripts/new-triage-identity.ps1
 git add docs/adr/0006-triage-agent-trust.md
 git commit -m "Triage agent v0 (lab-api 0.1.4) and ADR 0006"
 git push -u origin lab/week-05-agent
@@ -2053,10 +2168,10 @@ bash k8s/triage/run.sh evidence
 
 ## 5.7 Give it an identity
 
-On the PC, in Git Bash:
+On the PC:
 
-```bash
-bash scripts/new-triage-identity.sh
+```powershell
+.\scripts\new-triage-identity.ps1   # bash: bash scripts/new-triage-identity.sh
 ```
 
 Copy the values into Bitwarden (item `sp-lab-triage`) and clear the terminal. Use the `#lab-alerts` webhook or make a new `#lab-triage` channel.
