@@ -32,7 +32,7 @@ spec:
               app: hello
       containers:
         - name: nginx
-          image: nginx:stable
+          image: nginx:1.30.9
           ports:
             - containerPort: 80
           resources:

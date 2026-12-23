@@ -26,7 +26,7 @@ Optional builds for when I have the interest and the time. This is separate from
 
 ## A. Loose ends and cleanup
 
-- [ ] **A1. Run one full random scenario** · S · free
+- [ X ] **A1. Run one full random scenario** · S · free
   - **TL;DR:** Headlamp > sandbox > CronJobs > `scenario-run` > Spawn Job. Read the symptom in Discord, diagnose with `kubectl`, fix it, wait for the bot.
   - **Done when:** Discord says "Sandbox fixed" for a fault you did not choose.
 - [ ] **A2. Prove whether K3s enforces NetworkPolicy** · S · free
@@ -35,22 +35,22 @@ Optional builds for when I have the interest and the time. This is separate from
 - [ ] **A3. Close the lab-api CI gap** · M · free
   - **TL;DR:** Tests only import `summary.py`. Add a `pip install -r requirements.txt` step to `lab-api.yml`, then a test that imports `app.main`. Check that the import does not need a live cluster; if it does, move the client setup into a startup function.
   - **Done when:** A deliberate typo in `main.py` turns the PR red.
-- [ ] **A4. Repo tidy** · S · free
+- [ X ] **A4. Repo tidy** · S · free
   - **TL;DR:** Delete the leftover `k8s/wow/create-kuma-push-secret.sh`. Compare root `pi-lab.md` with `docs/pi-lab.md` (they differ) and keep one. Update `README.md` (it still says `azure-lab` and points at Week 3). Update `.github/weekly-template.md` (old weekly shape, says pi-node1). Delete `Claude outputs/` if you no longer need it.
   - **Done when:** A friend landing on the README finds the current week in one click.
-- [ ] **A5. Pin the floating image tags** · S · free
+- [ X ] **A5. Pin the floating image tags** · S · free
   - **TL;DR:** `homepage` runs `:latest` and one manifest uses `nginx:stable`. Read the running version, pin that exact tag, apply.
   - **Done when:** `grep -rnE 'image:.*(latest|stable)' k8s` returns nothing.
-- [ ] **A6. Re-run the node1 disk test** · S · free
+- [ X ] **A6. Re-run the node1 disk test** · S · free
   - **TL;DR:** p99.9 spiked to 68-85 ms while node1 was settling after the rejoin. Run `etcd-fsync-test.sh` again while it is idle, and count slow-request warnings in `journalctl -u k3s`.
   - **Done when:** The new numbers are in the benchmarks table in `LEARNING.md`.
-- [ ] **A7. Watch a node go NotReady** · S · free
+- [ X ] **A7. Watch a node go NotReady** · S · free
   - **TL;DR:** Run `kubectl get nodes -w` in a second session. Shut node3 down instead of rebooting it, wait about a minute, then power it back on.
   - **Done when:** You saw NotReady while the API kept answering.
 - [ ] **A8. Kuma scheduler check** · S · free
   - **TL;DR:** Today the watchdog only proves that Kuma's web server answers. Add a Kuma HTTP monitor that calls the Healthchecks ping URL, so the ping stops if Kuma's scheduler dies.
   - **Done when:** Pausing that monitor triggers an outside alert.
-- [ ] **A9. Bring all GitHub Actions to one version** · S · free
+- [ X ] **A9. Bring all GitHub Actions to one version** · S · free
   - **TL;DR:** The workflows mix `actions/checkout@v4` and `@v6`. Move them to the current major. Or do H2 and let a bot handle it.
   - **Done when:** Every workflow passes on the same major version.
 

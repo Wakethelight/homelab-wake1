@@ -1,4 +1,4 @@
-# azure-lab
+# homelab-wake1
 
 A personal learning lab, built from code: **Azure** (networking, policy, AKS, AI) on one side and a **4-Pi home cluster** (K3s) on the other, tied together with Terraform, GitHub Actions, Helm and a small "Lab Console" app.
 
@@ -10,8 +10,8 @@ Learning and reference only. Nothing here is connected to, or copied into, any w
 |---|---|
 | Build the Pi lab (Week 0) | [docs/pi-lab.md](docs/pi-lab.md) |
 | See the 14-week plan | [ROADMAP.md](ROADMAP.md) |
-| Do this week's work | [docs/week-03.md](docs/week-03.md) (Weeks 1 and 2: [week-01](docs/week-01.md), [week-02](docs/week-02.md)) |
-| Log what I learned | [LEARNING.md](LEARNING.md) |
+| Do this week's work | [docs/week-05.md](docs/week-05.md) (Weeks 1 - 4: [week-01](docs/week-01.md), [week-02](docs/week-02.md), [week-03](docs/week-03.md), [week-04](docs/week-04.md)) |
+| Log what I learned | [docs/learning/learning-week-05.md](docs/learning/learning-week-05.md) |
 | See why the network looks the way it does | [docs/adr/0001-pi-lab-network.md](docs/adr/0001-pi-lab-network.md) |
 | See what is permanent vs ephemeral in Azure, and why | [docs/adr/0002-resource-lifecycle.md](docs/adr/0002-resource-lifecycle.md) |
 | Troubleshoot "I can't reach X" in Azure | [docs/runbooks/cant-reach-x.md](docs/runbooks/cant-reach-x.md) |
@@ -43,7 +43,7 @@ Nothing overlaps, so the home lab and Azure can be joined later (VPN, Arc, peeri
 ## Repo layout
 
 ```
-azure-lab/
+homelab-wake1/
 ├─ docs/                 weekly guides, ADRs, runbooks
 ├─ pi/                   configs + scripts that run ON the Pis (gateway/, scripts/)
 ├─ scripts/              PowerShell helpers for your Windows PC (vm/ holds scripts run on the Azure VM)

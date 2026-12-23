@@ -40,7 +40,7 @@ jobs:
       run:
         working-directory: terraform/envs/lab-ephemeral
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: hashicorp/setup-terraform@v3
 
       - name: init
