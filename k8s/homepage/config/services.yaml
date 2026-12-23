@@ -33,10 +33,9 @@
         description: Kubernetes console
         siteMonitor: http://headlamp.headlamp.svc:80   # verify service name and port: kubectl -n headlamp get svc
     - Ops:
-        icon: ops.png          # if the icon is missing, use si-kubernetes
+        icon: mdi-restart          # if the icon is missing, use si-kubernetes
         href: https://ops.tail1e129f.ts.net
         description: Ops console
-        siteMonitor: http://ops-api.ops.svc:8080   # verify service name and port: kubectl -n ops get svc
     - Grafana:
         icon: grafana.png
         href: https://grafana.tail1e129f.ts.net

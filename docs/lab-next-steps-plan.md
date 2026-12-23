@@ -195,6 +195,8 @@ Change one description in `config/services.yaml`, run `./apply.sh`, and confirm 
 
 ## Part 4: Ops API (restart node, redeploy service from the phone)
 
+> Replaced 2026-12-23 by [ops-console-build.md](ops-console-build.md), which runs in the cluster. Kept for history.
+
 ### 4.1 Design decisions
 
 - **Run it on pi-gw as a systemd service bound to `127.0.0.1:8080`**, exposed with `tailscale serve`.
