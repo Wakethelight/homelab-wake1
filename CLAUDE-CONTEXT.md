@@ -21,7 +21,7 @@
 - Grafana is tailnet-only (no lab.internal record). Break-glass is `kubectl -n monitoring port-forward svc/grafana 3000:80`. Exporter-gone alerts use `absent()`, not `up == 0`.
 - Log file naming (decided 2026-12-10): my weekly logs are `docs/learning/learning-week-NN.md`. Claude gives pre-filled skeletons and the Friday 3 to 5 lines under that name. `LEARNING.md` is only the cross-week index, benchmarks and cheat sheet.
 - Anything meant for copy and paste is delivered as a real .md file, not as chat text.
-- PC terminal (2026-12-22): PowerShell 5.1 is my main terminal, so PC commands should be written for it. Use Git Bash only where a step runs a .sh script or a bash function (Week 5 Session 4 does), and say so at that step.
+- PC terminal and scripts (updated 2026-12-23): PowerShell is my main terminal, so write PC commands and new PC scripts for it (5.1 compatible). Use bash only when it is clearly the better fit, such as anything that runs on the Pis, and say why at that step. On my PC, `bash` in PowerShell is aliased to Git Bash in my profile.
   
 ## Main build order (revised 2026-12-22, details in ROADMAP.md)
 1. Week 5 (Dec 22 to Jan 1, holiday pace): AKS + Azure Policy + Key Vault with workload identity in one session. Triage agent v0 on the Pi (read-only, model in Azure, posts to Discord).
