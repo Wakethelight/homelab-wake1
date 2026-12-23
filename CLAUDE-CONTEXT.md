@@ -21,6 +21,7 @@
 - Grafana is tailnet-only (no lab.internal record). Break-glass is `kubectl -n monitoring port-forward svc/grafana 3000:80`. Exporter-gone alerts use `absent()`, not `up == 0`.
 - Log file naming (decided 2026-12-10): my weekly logs are `docs/learning/learning-week-NN.md`. Claude gives pre-filled skeletons and the Friday 3 to 5 lines under that name. `LEARNING.md` is only the cross-week index, benchmarks and cheat sheet.
 - Anything meant for copy and paste is delivered as a real .md file, not as chat text.
+- PC terminal (2026-12-22): PowerShell 5.1 is my main terminal, so PC commands should be written for it. Use Git Bash only where a step runs a .sh script or a bash function (Week 5 Session 4 does), and say so at that step.
   
 ## Main build order (revised 2026-12-22, details in ROADMAP.md)
 1. Week 5 (Dec 22 to Jan 1, holiday pace): AKS + Azure Policy + Key Vault with workload identity in one session. Triage agent v0 on the Pi (read-only, model in Azure, posts to Discord).
@@ -71,10 +72,13 @@
 - Weeks 0 to 4 are done (Week 4 finished Thu 2026-12-10). Details are in docs/learning/. The private AKS code is on main (PR #48) and `ip_forwarding_enabled = true` is confirmed in lab-ephemeral/main.tf.
 - Break from about Dec 12 to Dec 22 (holidays, vacation).
 - 2026-12-22: plan revised. Azure work combined, AI moved forward, optional work split out to OVERFLOW.md. The main plan now ends Week 10 (Feb 5).
-- Next: health check after the break, then docs/week-05.md.
+- 2026-12-22: Week 5 Sessions 1 to 3 done. Session 3 is PR #51 on main: Key Vault kv-ephwake-lab1 (private only), managed identity id-aks-vault-reader, vault private DNS zone, Foundry account aif-ephwake-lab1 with the `triage` deployment (gpt-5.6-luna), nsg-spoke1-pe with asg-vault-pe, the lab-aks-baseline policy initiative, and the AKS add-ons in lab-ephemeral.
+- I moved the vault into my own module, terraform/modules/key-vault (it adds the `kv-` prefix), instead of the inline resource in the week doc. The full name is written out in lab-ephemeral/data.tf, so a rename means changing both.
+- AKS node size is Standard_D4as_v6, not the doc's D4as_v5: the DASv5 family quota is 0 in East US, and the v6 family has 10. Not yet proven with an AKS apply. Fallbacks: D4as_v4, then D4s_v3.
+- The `vault_reader` role assignment is Key Vault Secrets User (first merged as Reader, which cannot read secret values). CI may not grant it (ADR 0005), so any change to it is applied from the PC before merging.
+- Next: docs/week-05.md Session 4, in Git Bash.
 
 ## Open items
-- After the break: confirm 3 nodes Ready, no failing pods, Prometheus under its 1 Gi limit, and no leftover ephemeral resource groups in Azure.
 - ADR 0003 exemption expires 2027-03-01 (Week 10).
 - NetworkPolicy enforcement on this K3s is unverified (needed by Week 8 Monday; OVERFLOW.md A2 checks it sooner).
 - Grafana user `homepage` is a server admin so the Homepage widget can read stats. Accepted for the lab.

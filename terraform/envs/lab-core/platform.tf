@@ -30,7 +30,7 @@ resource "azurerm_user_assigned_identity" "vault_reader" {
 
 resource "azurerm_role_assignment" "vault_reader" {
   scope                = module.kv_platform.id
-  role_definition_name = "Reader"
+  role_definition_name = "Key Vault Secrets User"
   principal_id         = azurerm_user_assigned_identity.vault_reader.principal_id
 }
 
