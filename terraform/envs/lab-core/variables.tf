@@ -20,3 +20,21 @@ variable "nva_ip" {
   type        = string
   default     = "10.60.1.4"
 }
+
+variable "foundry_name" {
+  description = "Globally unique. Becomes https://<name>.openai.azure.com."
+  type        = string
+  default     = "aif-ephwake-lab1"
+}
+
+variable "triage_model" {
+  description = "Model behind the 'triage' deployment, pinned. Checked for East US on 2026-12-22."
+  type = object({
+    name    = string
+    version = string
+  })
+  default = {
+    name    = "gpt-5.6-luna"
+    version = "2026-07-09"
+  }
+}

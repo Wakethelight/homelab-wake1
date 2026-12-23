@@ -45,7 +45,7 @@ variable "aks_kubernetes_version" {
 
 variable "aks_vm_size" {
   type        = string
-  default     = "Standard_B2s"
+  default     = "Standard_D4as_v6"
   description = "VM size for the single system node."
 }
 
