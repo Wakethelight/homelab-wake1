@@ -20,16 +20,21 @@ permissions:
 
 env:
   IMAGE: ghcr.io/wakethelight/lab-api
-  VERSION: "0.1.4" # bump here AND in k8s/pulse/lab-api.yaml + k8s/pulse/digest.yaml together
+  VERSION: "0.1.5" # bump here AND in k8s/pulse/lab-api.yaml + k8s/pulse/digest.yaml together
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - name: Unit tests (standard library only)
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install the pinned packages
         working-directory: lab-api
-        run: python3 -m unittest discover -s tests -t . -v
+        run: pip install -r requirements.txt
+      - name: Unit tests
+        working-directory: lab-api
+        run: python -m unittest discover -s tests -t . -v
 
   image:
     needs: test

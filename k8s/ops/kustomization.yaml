@@ -1,0 +1,7 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ops-rbac.yaml
+  - netpol.yaml
+  - ops-api.yaml
+  - ingress-ts.yaml

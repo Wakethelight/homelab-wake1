@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ops
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ops-api
+  namespace: ops
+---
+# Read nodes cluster-wide.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ops-api-read
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ops-api-read
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: ops-api-read }
+subjects:
+  - { kind: ServiceAccount, name: ops-api, namespace: ops }
+---
+# One block (Role + RoleBinding) per namespace. Also add the Deployment to SERVICES in
+# lab-api/app/ops.py. Patch can also change the image or mount a Secret, so think before
+# adding a namespace.
+#
+# homepage
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ops-api-deploy
+  namespace: homepage
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [homepage]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ops-api-deploy
+  namespace: homepage
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: ops-api-deploy }
+subjects:
+  - { kind: ServiceAccount, name: ops-api, namespace: ops }
+---
+# kuma
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ops-api-deploy
+  namespace: kuma                    # change
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [uptime-kuma]     # change
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ops-api-deploy
+  namespace: kuma                    # change
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: ops-api-deploy }
+subjects:
+  - { kind: ServiceAccount, name: ops-api, namespace: ops }   # never changes
+---
+# sandbox
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ops-api-deploy
+  namespace: sandbox
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [web]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ops-api-deploy
+  namespace: sandbox
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: ops-api-deploy }
+subjects:
+  - { kind: ServiceAccount, name: ops-api, namespace: ops }
