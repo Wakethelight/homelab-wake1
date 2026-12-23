@@ -1,3 +1,5 @@
+data "azurerm_client_config" "current" {}
+
 data "azurerm_resource_group" "net" {
   name = "rg-lab-core-net"
 }

@@ -25,3 +25,8 @@ output "aks_name" {
 output "aks_private_fqdn" {
   value = azurerm_kubernetes_cluster.lab.private_fqdn
 }
+
+output "vault_private_endpoint_ip" {
+  description = "What the vault's name should resolve to inside the VNets."
+  value       = azurerm_private_endpoint.vault.private_service_connection[0].private_ip_address
+}

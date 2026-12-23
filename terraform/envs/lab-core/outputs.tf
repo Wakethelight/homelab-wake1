@@ -36,3 +36,8 @@ output "private_dns_zone_name" {
   description = "Private DNS zone name."
   value       = azurerm_private_dns_zone.blob.name
 }
+
+output "foundry_endpoint" {
+  description = "Endpoint for the triage agent's Secret."
+  value       = "https://${azurerm_cognitive_account.foundry.custom_subdomain_name}.openai.azure.com"
+}

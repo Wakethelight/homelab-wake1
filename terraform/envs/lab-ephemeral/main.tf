@@ -93,6 +93,13 @@ resource "azurerm_kubernetes_cluster" "lab" {
   workload_identity_enabled  = true
   tags                       = module.tags.tags
 
+  # Week 5: Gatekeeper rules from Azure Policy, and Key Vault secrets as files in pods.
+  azure_policy_enabled = true
+
+  key_vault_secrets_provider {
+    secret_rotation_enabled = true
+  }
+
   default_node_pool {
     name            = "system"
     vm_size         = var.aks_vm_size
