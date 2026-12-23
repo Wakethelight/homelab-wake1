@@ -167,12 +167,14 @@ trustworthy because k8s/ops/netpol.yaml lets nothing else in the cluster reach t
 import json
 import os
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 TIMEOUT_SECONDS = 10
+PAGE = (Path(__file__).parent / "ops.html").read_text(encoding="utf-8")
 
 # The allowlist: name in the URL -> (namespace, deployment). Adding a line here does nothing
 # until k8s/ops/ops-rbac.yaml grants the same deployment. Both have to agree.
@@ -287,9 +289,13 @@ def redeploy(service: str, user: Caller, x_ops_action: Annotated[str | None, Hea
 @app.get("/", response_class=HTMLResponse)
 def index(user: Caller) -> str:
     return PAGE
+```
 
+New file `lab-api/app/ops.html`, in the same folder. `ops.py` reads it when the app starts:
 
-PAGE = """<!doctype html>
+<!-- file: lab-api/app/ops.html -->
+```html
+<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lab ops</title>
@@ -344,7 +350,6 @@ async function restart(name) {
 }
 refresh(); setInterval(refresh, 5000);
 </script></body></html>
-"""
 ```
 
 New file `lab-api/tests/test_apps.py`. It imports `app.main` and `app.ops`, which is what A3 asks for:
@@ -416,7 +421,7 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
-**`.github/workflows/lab-api.yml`**: in the `test` job, replace the `Unit tests (standard library only)` step with these three:
+**`.github/workflows/lab-api.yml`**: in the `test` job, keep the `actions/checkout@v6` step, and replace the `Unit tests (standard library only)` step with these three:
 
 ```yaml
       - uses: actions/setup-python@v7
@@ -616,6 +621,7 @@ git add docs/adr/0008-ops-console.md
 git add .github/workflows/lab-api.yml
 git add lab-api/app/main.py
 git add lab-api/app/ops.py
+git add lab-api/app/ops.html
 git add lab-api/tests/test_apps.py
 git add k8s/pulse/lab-api.yaml
 git add k8s/pulse/digest.yaml
@@ -655,15 +661,22 @@ Do this **before** you allow anyone. If the policy is not enforced, any pod can 
 
 ```bash
 forge() {
-  kubectl -n default run forge --rm -i --restart=Never --quiet --image=curlimages/curl:8.10.1 -- \
+  kubectl -n default delete pod forge --ignore-not-found >/dev/null 2>&1
+  kubectl -n default run forge --restart=Never --image=curlimages/curl:8.10.1 -- \
     curl -s -m 5 -w ' [%{http_code}]\n' -H 'Tailscale-User-Login: forged@example.com' \
     http://ops-api.ops.svc.cluster.local:8080/status
+  sleep 15
+  echo "--- result:"
+  kubectl -n default logs forge
+  kubectl -n default delete pod forge >/dev/null
 }
 ```
 
+Pasting that only defines `forge`. Type `forge` on its own line to run it.
+
 | Run | Predict |
 |---|---|
-| `forge` | `[000]` after 5 seconds, plus an error about exit code 28. Blocked |
+| `forge` | `[000]`, meaning curl never got an answer. Blocked |
 | `kubectl -n ops delete networkpolicy ops-api-from-tailscale-only` then `forge` | `not allowed: forged@example.com` and `[403]`. **The app believed the fake name.** Only the empty list stopped it |
 | `kubectl apply -k k8s/ops` then `forge` | `[000]` again |
 
@@ -737,7 +750,7 @@ Find the exact names with `kubectl get deploy -A`. If you do only step 1, no but
 **Homepage card:** add this under `- Cluster:` in `k8s/homepage/config/services.yaml`, then run its `apply.sh` on node2 after the pull. It has no `siteMonitor` on purpose, because the NetworkPolicy would block it.
 
 ```yaml
-    - Lab ops:
+    - Ops:
         icon: mdi-restart
         href: https://ops.tail1e129f.ts.net
         description: Node status and restarts

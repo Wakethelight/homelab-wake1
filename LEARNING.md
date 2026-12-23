@@ -13,7 +13,7 @@ How this works:
 - [Week 2 (Nov 23 2026): Azure Policy as Code](docs/learning/week-02.md)
 - [Week 3 (Nov 30 2026): Private Link and private DNS](docs/learning/week-03.md)
 - [Week 4 (Dec 7 2026): F5 ingress, hub NVA, private AKS, Prometheus + Grafana](docs/learning/learning-week-04.md)
-- [Week 5 (Dec 22 2026): AKS policy, private Key Vault, triage agent v0](docs/learning/learning-week-05.md)
+- [Week 5 (Dec 22 2026): AKS policy, private Key Vault, triage agent v0, ops console](docs/learning/learning-week-05.md)
   
 ## Benchmarks (Week 0)
 
@@ -36,6 +36,9 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - `kubectl apply -k .`: apply a Kustomize directory. Use `-k`, not `-f`, wherever a `kustomization.yaml` exists.
 - `kubectl create job --from=cronjob/<name> <job-name>`: run a CronJob now to test it.
 - `kubectl auth can-i <verb> <resource> --as=system:serviceaccount:<ns>:<name>`: test RBAC as a ServiceAccount.
+- `kubectl auth can-i patch deployment/<name> -n <ns> --as=...`: the same test for one named object, for Roles that use `resourceNames`.
+- `kubectl -n <ns> get pods -w`: watch a restart happen. RollingUpdate starts the new pod first, Recreate stops the old one first.
+- `kubectl get deploy -A`: exact Deployment names and namespaces, before writing RBAC for them.
 - `kubectl get ingressclass -o wide`: which controller owns each Ingress class.
 - `curl -H "Host: <name>" http://<ip>/`: test an Ingress before touching DNS.
 - `helm list -A`: every Helm release in every namespace.

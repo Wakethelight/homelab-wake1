@@ -16,11 +16,11 @@ Optional builds for when I have the interest and the time. This is separate from
 
 | I have... | Try |
 |---|---|
-| 15-30 minutes | A1, A2, A4, B1, C3, G1 |
-| An hour | A3, B4, C1, D2, F3, H1 |
-| A weekend hour or two | B8, C6, E1, H4, J1 |
+| 15-30 minutes | B1, C3, G1 |
+| An hour | B4, C1, D2, F3, H1 |
+| A weekend hour or two | B8, C6, E1, H4, J8 |
 | An itch to design, not build | K1, K2, K3 |
-| Something to show off | C2, D6, J1, J2, J10 |
+| Something to show off | C2, D6, J2, J10 |
 
 ---
 
@@ -29,10 +29,10 @@ Optional builds for when I have the interest and the time. This is separate from
 - [x] **A1. Run one full random scenario** · S · free
   - **TL;DR:** Headlamp > sandbox > CronJobs > `scenario-run` > Spawn Job. Read the symptom in Discord, diagnose with `kubectl`, fix it, wait for the bot.
   - **Done when:** Discord says "Sandbox fixed" for a fault you did not choose.
-- [ ] **A2. Prove whether K3s enforces NetworkPolicy** · S · free
+- [x] **A2. Prove whether K3s enforces NetworkPolicy** · S · free
   - **TL;DR:** From a throwaway pod in `sandbox`, `curl` the `web` Service. Apply a deny-all ingress policy, curl again, delete the policy, curl a third time.
   - **Done when:** You see works, times out, works. If the middle one still works, enforcement is off. Week 8 Monday needs this answer, so it gets covered there if you skip it here.
-- [ ] **A3. Close the lab-api CI gap** · M · free
+- [x] **A3. Close the lab-api CI gap** · M · free
   - **TL;DR:** Tests only import `summary.py`. Add a `pip install -r requirements.txt` step to `lab-api.yml`, then a test that imports `app.main`. Check that the import does not need a live cluster; if it does, move the client setup into a startup function.
   - **Done when:** A deliberate typo in `main.py` turns the PR red.
 - [x] **A4. Repo tidy** · S · free
@@ -111,7 +111,7 @@ Optional builds for when I have the interest and the time. This is separate from
 
 ## C. Monitoring and observability
 
-- [ ] **C1. lab-api `/metrics` endpoint (release 0.1.5)** · M · free
+- [ ] **C1. lab-api `/metrics` endpoint (next lab-api release)** · M · free
   - **TL;DR:** Add `prometheus-client`, expose `/metrics`, and annotate the Service so Prometheus scrapes it. Bump the version in all four places.
   - **Done when:** Prometheus shows the target up and one custom gauge in Grafana.
 - [ ] **C2. WoW Mythic+ score graph** · M · free · needs C1
@@ -364,8 +364,8 @@ The triage agent itself is in the main plan. These extend it.
 
 ## J. Dashboards, console and fun
 
-- [ ] **J1. Lab Console v1** · L · free
-  - **TL;DR:** Build a small web page on lab-api: a read-only board first, then a short allowlist of actions such as restarting a deployment. Take identity from the Tailscale header and log every action. The design is in `docs/lab-next-steps-plan.md`, Part 4.
+- [x] **J1. Lab Console v1** · L · free
+  - **TL;DR:** Build a small web page on lab-api: a read-only board first, then a short allowlist of actions such as restarting a deployment. Take identity from the Tailscale header and log every action. Built 2026-12-23, see `docs/ops-console-build.md`.
   - **Done when:** You restart Homepage from your phone, and an unlisted user gets a 403.
 - [ ] **J2. Touchscreen wall display** · M · hardware
   - **TL;DR:** Attach a touchscreen to a Pi, run a browser in kiosk mode, and rotate between Homepage and a Grafana kiosk URL.
@@ -385,11 +385,11 @@ The triage agent itself is in the main plan. These extend it.
 - [ ] **J7. Raid-night mode** · S · free
   - **TL;DR:** Create a Kuma maintenance window for your play times so only critical alerts reach you.
   - **Done when:** A test warning stays quiet, and a real outage does not.
-- [ ] **J8. Live map, part 1: overview API** · M · free · do A3 first
+- [ ] **J8. Live map, part 1: overview API** · M · free · ready to start
   - **TL;DR:** Add `/api/v1/overview` to lab-api: nodes, chosen Deployments, CronJob last-success times, node temperature and disk from Prometheus, and monitors down from Kuma. Use a new `map-reader` ServiceAccount with no access to Jobs or ConfigMaps, so it cannot leak a sandbox answer. The design is in `docs/live-map-design.md`.
   - **Done when:** One `curl` shows a sandbox fault as a symptom, and with Prometheus stopped the endpoint still answers and marks those values "unknown".
 - [ ] **J9. Live map, part 2: list page** · M · free · after J8
-  - **TL;DR:** Serve one plain HTML page from the same app: problems first, then every item grouped by area. Publish it with a Tailscale Ingress and link it from Homepage. Keep it read-only, because there is no login. This is J1's read-only board.
+  - **TL;DR:** Serve one plain HTML page from the same app: problems first, then every item grouped by area. Publish it with a Tailscale Ingress and link it from Homepage. Keep it read-only, because there is no login. J1 already shows nodes and three services; this one covers the whole lab.
   - **Done when:** It loads on your phone over Tailscale and a drained node shows up within a minute.
 - [ ] **J10. Live map, part 3: the isometric map** · L · free · after J9
   - **TL;DR:** Draw the same data as SVG blocks on four areas: home, Azure core, Azure ephemeral, outside. Place blocks automatically in a grid. Read planned items and connection lines from `map.yaml`, and draw planned items as grey outlines.

@@ -7,7 +7,7 @@ One page that shows the whole lab: the Pi cluster, Azure core, Azure ephemeral a
 
 ## What it is, and what it is not
 
-- It is the read-only board from J1 (Lab Console). J1's action buttons come later and separately.
+- It is read-only. The action buttons are a separate app, the ops console ([ops-console-build.md](ops-console-build.md), J1), with its own permissions.
 - It is not a monitor. Kuma, Prometheus and Healthchecks still decide what is wrong. The map only displays it and never sends an alert.
 - It never shows the cause of a sandbox fault, only the symptom.
 
