@@ -2302,9 +2302,9 @@ git commit -m "Week 5 plan and log"
 
 # Done when
 
-- [ ] Two F5 controllers proved isolated, and you made them collide on purpose
-- [ ] ADR 0006 is accepted, in your words
-- [ ] AKS refused two bad pods, and a pod read a vault secret with no stored password
-- [ ] The cluster is destroyed and the vault survived
-- [ ] The agent said "healthy" on a healthy sandbox
-- [ ] Three rounds are in the table
+- [x] Two F5 controllers proved isolated, and you made them collide on purpose
+- [x] ADR 0006 is accepted, in your words
+- [x] AKS refused two bad pods, and a pod read a vault secret with no stored password
+- [x] The cluster is destroyed and the vault survived
+- [x] The agent said "healthy" on a healthy sandbox
+- [x] Three rounds are in the table
