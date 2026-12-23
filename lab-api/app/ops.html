@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab ops</title>
+<style>
+body{margin:0 auto;max-width:480px;padding:20px;background:#13122b;color:#ebe9fb;font:17px/1.45 system-ui}
+h1{font-size:22px} h2{font-size:15px;color:#b6b2dc;margin-top:28px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#1e1c40;
+border-radius:10px;padding:12px 14px;margin:8px 0}
+.bad{color:#ff8f7a} .warn{color:#ffd76a}
+button{font:inherit;min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#c0aaff;color:#13122b}
+button:disabled{opacity:.5}
+#msg{min-height:1.5em;color:#b6b2dc}
+</style></head><body>
+<h1>Lab ops</h1><div id="msg" role="status">Loading</div>
+<h2>Nodes</h2><div id="nodes"></div><h2>Services</h2><div id="services"></div>
+<script>
+const $ = id => document.getElementById(id);
+const say = t => { $("msg").textContent = t; };
+function row(name, state, cls, button) {
+  const r = document.createElement("div"); r.className = "row";
+  const n = document.createElement("span"); n.textContent = name;
+  const s = document.createElement("span"); s.textContent = state; s.className = cls;
+  r.append(n, s); if (button) r.append(button); return r;
+}
+async function call(path, options) {
+  const res = await fetch(path, options);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.detail || "HTTP " + res.status);
+  return body;
+}
+async function refresh() {
+  try {
+    const s = await call("/status");
+    $("nodes").replaceChildren(...s.nodes.map(n => row(n.name,
+      !n.ready ? "Not ready" : n.cordoned ? "Cordoned" : "Ready",
+      !n.ready ? "bad" : n.cordoned ? "warn" : "")));
+    $("services").replaceChildren(...s.services.map(v => {
+      const b = document.createElement("button");
+      b.textContent = "Restart"; b.disabled = !v.settled; b.onclick = () => restart(v.name);
+      const state = v.problem || v.ready + "/" + v.want + (v.settled ? " ready" : " rolling out");
+      return row(v.name, state, v.problem ? "bad" : v.settled ? "" : "warn", b);
+    }));
+    say("Updated " + new Date().toLocaleTimeString() + " as " + s.user);
+  } catch (e) { say("Stale: " + e.message); }
+}
+async function restart(name) {
+  if (!confirm("Restart " + name + "?")) return;
+  try {
+    await call("/redeploy/" + name, {method: "POST", headers: {"X-Ops-Action": "redeploy"}});
+    await refresh();
+  } catch (e) { say("Failed: " + e.message); }
+}
+refresh(); setInterval(refresh, 5000);
+</script></body></html>

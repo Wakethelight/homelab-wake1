@@ -24,7 +24,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: triage
-              image: ghcr.io/wakethelight/lab-api:0.1.4
+              image: ghcr.io/wakethelight/lab-api:0.1.5
               imagePullPolicy: IfNotPresent
               command: ["python", "-m", "app.triage"]
               env:
