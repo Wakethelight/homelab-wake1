@@ -20,7 +20,7 @@ Optional builds for when I have the interest and the time. This is separate from
 | An hour | A3, B4, C1, D2, F3, H1 |
 | A weekend hour or two | B8, C6, E1, H4, J1 |
 | An itch to design, not build | K1, K2, K3 |
-| Something to show off | C2, D6, J1, J2 |
+| Something to show off | C2, D6, J1, J2, J10 |
 
 ---
 
@@ -232,7 +232,7 @@ The triage agent itself is in the main plan. These extend it.
   - **TL;DR:** Add `azurerm_security_center_subscription_pricing` for each plan with tier Free in `guardrails`.
   - **Done when:** The plan is clean, and a plan turned on by hand shows up as drift.
 - [ ] **F3. Split the CI identity into plan and apply** · M · free
-  - **TL;DR:** Create a second identity with Reader plus state access, trusted only for `pull_request`. Limit the Contributor identity to the `main` branch or a protected environment. Revise ADR 0005 to match.
+  - **TL;DR:** Create a second identity with Reader plus state access, trusted only for `pull_request`. Limit the Contributor identity to the `main` branch or a protected environment. Revise ADR 0007 to match.
   - **Done when:** A PR workflow cannot change anything in Azure, and you proved it by trying.
 - [ ] **F4. Privileged Identity Management** · S · check license
   - **TL;DR:** Needs Entra ID P2 or a trial. Make your own Owner role eligible instead of active, with MFA and a reason.
@@ -385,6 +385,21 @@ The triage agent itself is in the main plan. These extend it.
 - [ ] **J7. Raid-night mode** · S · free
   - **TL;DR:** Create a Kuma maintenance window for your play times so only critical alerts reach you.
   - **Done when:** A test warning stays quiet, and a real outage does not.
+- [ ] **J8. Live map, part 1: overview API** · M · free · do A3 first
+  - **TL;DR:** Add `/api/v1/overview` to lab-api: nodes, chosen Deployments, CronJob last-success times, node temperature and disk from Prometheus, and monitors down from Kuma. Use a new `map-reader` ServiceAccount with no access to Jobs or ConfigMaps, so it cannot leak a sandbox answer. The design is in `docs/live-map-design.md`.
+  - **Done when:** One `curl` shows a sandbox fault as a symptom, and with Prometheus stopped the endpoint still answers and marks those values "unknown".
+- [ ] **J9. Live map, part 2: list page** · M · free · after J8
+  - **TL;DR:** Serve one plain HTML page from the same app: problems first, then every item grouped by area. Publish it with a Tailscale Ingress and link it from Homepage. Keep it read-only, because there is no login. This is J1's read-only board.
+  - **Done when:** It loads on your phone over Tailscale and a drained node shows up within a minute.
+- [ ] **J10. Live map, part 3: the isometric map** · L · free · after J9
+  - **TL;DR:** Draw the same data as SVG blocks on four areas: home, Azure core, Azure ephemeral, outside. Place blocks automatically in a grid. Read planned items and connection lines from `map.yaml`, and draw planned items as grey outlines.
+  - **Done when:** A new Deployment appears without editing the page, and Week 6 to 8 items show as outlines.
+- [ ] **J11. Live map, part 4: Azure discovery** · M · free · after J10 and I4
+  - **TL;DR:** Query Azure Resource Graph once a minute, cache it, and sort by the `lifecycle` tag. Use its own Entra app with Reader on the subscription, assigned in `lab-core`. ADR 0006 names a second Pi app as the reason to move to federation, so do I4 first or write down why not.
+  - **Done when:** A `terraform apply` fills in the ephemeral area by itself, the nightly destroy turns it back to outlines, and a failed sign-in shows "unknown" instead of "off".
+- [ ] **J12. Live map, part 5: alert replay** · M · free · after J10 and Week 8
+  - **TL;DR:** Read the last triage run from Postgres and light up its path: Kuma, agent, Foundry, Discord. Respect the browser's reduced-motion setting.
+  - **Done when:** You can replay the last real alert, and the cause stays hidden until the drill is solved.
 
 ## K. Architecture practice and credentials
 

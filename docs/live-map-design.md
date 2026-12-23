@@ -1,0 +1,152 @@
+# Live map: design note
+
+One page that shows the whole lab: the Pi cluster, Azure core, Azure ephemeral and the outside services. It updates itself when something is deployed or destroyed. The build steps are J8 to J12 in [OVERFLOW.md](../OVERFLOW.md). Nothing in the roadmap waits on this.
+
+- Status: idea, not started
+- Date: 2026-12-23
+
+## What it is, and what it is not
+
+- It is the read-only board from J1 (Lab Console). J1's action buttons come later and separately.
+- It is not a monitor. Kuma, Prometheus and Healthchecks still decide what is wrong. The map only displays it and never sends an alert.
+- It never shows the cause of a sandbox fault, only the symptom.
+
+## How it fits together
+
+```
+Kubernetes API ----+
+Prometheus --------+--> lab-api /api/v1/overview --> map page --> phone or PC over Tailscale
+Kuma --------------+         ^
+Azure Resource Graph --------+
+k8s/pulse/map.yaml (planned items, lines)
+```
+
+The browser talks only to lab-api. It never holds a token and never calls Prometheus or Azure itself.
+
+## Where each thing goes
+
+| Area | Rule | Look |
+|---|---|---|
+| Home lab | Nodes, chosen Deployments and CronJobs, plus pi-gw | Violet |
+| Azure core | tag `lifecycle = permanent` | Cyan, solid edge |
+| Azure ephemeral | tag `lifecycle = ephemeral` | Blue, dashed edge |
+| Unsorted | No valid tag | Grey. Something here means a tagging mistake |
+| Outside services | Listed in `map.yaml` | Pink |
+
+Position is automatic: each area is a grid and a new block takes the next free spot. Sort by a fixed key (type, then name) so blocks do not jump around between refreshes.
+
+## Block states
+
+| State | Meaning | Look |
+|---|---|---|
+| up | Found and healthy | Solid color |
+| warn / down | A source reports a problem | Yellow / red |
+| off | In `map.yaml` with `built: true`, but not found in Azure | Outline, "off" |
+| planned | In `map.yaml` with `built: false` | Outline, "Week N" |
+| unknown | The source did not answer | Last known state, faded, with its age |
+
+- `off` and `planned` are told apart by one flag, so lab-api needs no database. Flip `built` to `true` in the same pull request that adds the Terraform.
+- `unknown` matters. If Azure sign-in fails, the page must not claim that everything was destroyed.
+
+## `map.yaml`
+
+Everything the map cannot discover. It holds names only, no secrets, because the repo is public.
+
+```yaml
+expected:
+  - { id: aks,      name: AKS,            type: microsoft.containerservice/managedclusters,      area: ephemeral, built: true }
+  - { id: nva,      name: Hub NVA,        match: vm-hub-nva,                                     area: ephemeral, built: true }
+  - { id: appgw,    name: App Gateway,    type: microsoft.network/applicationgateways,           area: ephemeral, built: false, week: 6 }
+  - { id: vpn,      name: VPN gateway,    type: microsoft.network/virtualnetworkgateways,        area: ephemeral, built: false, week: 7 }
+  - { id: resolver, name: DNS resolver,   type: microsoft.network/dnsresolvers,                  area: ephemeral, built: false, week: 7 }
+  - { id: apim,     name: API Management, type: microsoft.apimanagement/service,                 area: ephemeral, built: false, week: 8 }
+
+links:
+  - { from: kuma,  to: agent }
+  - { from: agent, to: foundry }
+  - { from: agent, to: discord }
+  - { from: gh,    to: aks }
+  - { from: pi-gw, to: vpn, planned: true }
+```
+
+## Permissions
+
+### Kubernetes
+
+- Create a new ServiceAccount, `map-reader`. Do not widen `pulse-reader`, because the daily digest uses it too.
+- Grant get/list on nodes, pods, deployments and cronjobs.
+- Do **not** grant Jobs or ConfigMaps. The sandbox answers live there. A CronJob's own status already has `lastScheduleTime` and `lastSuccessfulTime`, which is enough.
+
+### Azure
+
+- **Use a separate Entra app from the triage agent.** One app per job, so either can be revoked alone.
+- **Scope: Reader on the lab subscription.** Reader on each resource group sounds tighter, but the ephemeral groups are deleted every night and their role assignments go with them. Put the assignment in `lab-core` Terraform. CI can create it (ADR 0007).
+- **Sign-in:** ADR 0006 says a second Pi app that needs Azure is the trigger to move from a client secret to federation. This is that second app. Do I4 first, or write down why not.
+- What a stolen credential could do: read the configuration of every resource in the subscription. It cannot change anything or read Key Vault secret values.
+
+## The Azure query
+
+Paste this into Resource Graph Explorer in the portal to see today's result before writing any code. It has not been run yet.
+
+```kusto
+resources
+| where type in~ (
+    'microsoft.network/virtualnetworks',
+    'microsoft.network/privatednszones',
+    'microsoft.network/privateendpoints',
+    'microsoft.network/applicationgateways',
+    'microsoft.network/virtualnetworkgateways',
+    'microsoft.network/dnsresolvers',
+    'microsoft.keyvault/vaults',
+    'microsoft.cognitiveservices/accounts',
+    'microsoft.containerservice/managedclusters',
+    'microsoft.compute/virtualmachines',
+    'microsoft.storage/storageaccounts',
+    'microsoft.apimanagement/service')
+| where resourceGroup !startswith 'mc_'
+| extend lifecycle = tostring(tags['lifecycle'])
+| project id, name, type, resourceGroup, lifecycle
+| order by type asc, name asc
+```
+
+- The `tags` module puts `lifecycle` on the resources as well as the groups, so no join is needed.
+- The type list keeps out NICs, disks and NSGs. The `mc_` line keeps out the group AKS creates for its own nodes.
+- Predict: with ephemeral destroyed you see only the permanent items. After an apply, the VMs, AKS and private endpoints join them.
+- Predict: the Terraform state account may show up as unsorted if it has no `lifecycle` tag. That would be the map doing its job.
+- Show the VNets as one block and the private DNS zones as one block, or core fills up with near-duplicates.
+
+## Refresh
+
+- lab-api polls Azure every 60 seconds in the background and serves the cached answer. Page views never trigger an Azure call.
+- Resource Graph is eventually consistent, so expect a short delay after an apply or destroy.
+- Microsoft's example limit is 15 queries per 5 seconds per user, and it can change. One query a minute is far below it.
+
+## Colors (Midnight)
+
+| Use | Hex |
+|---|---|
+| Background / panel | `#13122b` / `#1e1c40` |
+| Text / muted text | `#ebe9fb` / `#b6b2dc` |
+| Home (top, left, right face) | `#c0aaff` `#8266d9` `#5d45ab` |
+| Azure core | `#74e0f2` `#2b9fb8` `#1d7287` |
+| Azure ephemeral | `#79a9ff` `#3d6fd6` `#2a4f9e` |
+| Outside | `#eed3e4` `#ae8aa2` `#7f6176` |
+| Down | `#ff8f7a` `#d64d38` `#983225` |
+| Warning | `#ffd76a` `#d0a02e` `#94701b` |
+
+Draw the blocks as SVG. Each one is three flat faces, so no 3D library is needed.
+
+## Decisions to make before building
+
+1. Federation (I4) or a second client secret for the Azure sign-in.
+2. Same lab-api Deployment, or a separate one for the map. A separate one keeps the Azure credential away from the digest and the Homepage card.
+3. Whether pi-gw gets its own node-exporter. It is not in the cluster, so Prometheus has no temperature for it today.
+
+## Commit
+
+```powershell
+git add docs/live-map-design.md
+git add OVERFLOW.md
+git commit -m "Add live map design note and overflow items J8 to J12"
+git push
+```

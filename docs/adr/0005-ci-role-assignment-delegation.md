@@ -1,6 +1,6 @@
 # 0005: Let CI manage the AKS role assignments
 
-- Status: accepted
+- Status: superseded by [0007](0007-ci-role-assignment-subscription.md) on 2026-12-23
 - Date: 2026-12-10
 
 ## Context
