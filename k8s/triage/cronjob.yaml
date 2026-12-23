@@ -1,0 +1,48 @@
+# Suspended: it never runs on its own. Start it with run.sh, or Spawn Job in Headlamp.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: triage
+  namespace: triage
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 180
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          serviceAccountName: triage-agent
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: triage
+              image: ghcr.io/wakethelight/lab-api:0.1.4
+              imagePullPolicy: IfNotPresent
+              command: ["python", "-m", "app.triage"]
+              env:
+                - name: TRIAGE_NAMESPACE
+                  value: sandbox
+                - name: MODE
+                  value: post
+                - name: MODEL_DEPLOYMENT
+                  value: triage
+              envFrom:
+                - secretRef:
+                    name: triage-agent
+                    optional: true   # MODE=evidence works before the Secret exists
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests: { cpu: 50m, memory: 96Mi }
+                limits: { memory: 256Mi }

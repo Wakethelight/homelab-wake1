@@ -1,0 +1,14 @@
+# Right registry, limits set, but privileged. Azure Policy should refuse it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-privileged
+  namespace: platform
+spec:
+  containers:
+    - name: c
+      image: mcr.microsoft.com/azurelinux/base/core:3.0
+      command: ["sleep", "60"]
+      securityContext: { privileged: true }
+      resources:
+        limits: { cpu: 100m, memory: 64Mi }

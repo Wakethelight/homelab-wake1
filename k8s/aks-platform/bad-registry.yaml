@@ -1,0 +1,10 @@
+# Two mistakes: Docker Hub image, and no limits. Expect both in the refusal.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-registry
+  namespace: platform
+spec:
+  containers:
+    - name: c
+      image: docker.io/library/nginx:stable

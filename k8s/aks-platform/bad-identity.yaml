@@ -1,0 +1,23 @@
+# Passes every policy, but runs as the default ServiceAccount, which Entra does not trust.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-identity
+  namespace: platform
+spec:
+  serviceAccountName: default
+  containers:
+    - name: c
+      image: mcr.microsoft.com/azurelinux/base/core:3.0
+      command: ["sleep", "3600"]
+      resources:
+        limits: { cpu: 100m, memory: 64Mi }
+      volumeMounts:
+        - { name: vault, mountPath: /mnt/vault, readOnly: true }
+  volumes:
+    - name: vault
+      csi:
+        driver: secrets-store.csi.k8s.io
+        readOnly: true
+        volumeAttributes:
+          secretProviderClass: platform-vault
