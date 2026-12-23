@@ -31,10 +31,51 @@
 - Both faults were a name in one object that did not match another object. Check what refers to what: Service to pod labels, Deployment to ConfigMap.
 
 ## Azure study notes (AZ-700 / SC-500)
-- 
+- AZ-700 practice assessment, baseline (Dec 23): 61%, target 80%. Rough section scores read off the chart: app delivery 40%, connectivity (VPN, ExpressRoute, Virtual WAN) 42%, core networking 65%, private access 67%, network security 91%.
+
+### Pick the service first
+
+| Clue in the question | Service |
+|---|---|
+| Hostnames, URL paths, certs, WAF, one region | Application Gateway |
+| Only IPs and ports (SSH, RDP, SQL, UDP), SNAT | Load Balancer |
+| HTTP(S), global | Front Door |
+| Global, answered through DNS only | Traffic Manager |
+
+### Application Gateway
+
+- Order: listener, rule, backend settings, backend pool. It maps closely to a Kubernetes Ingress.
+- Hostname changes (before the slash): one multi-site listener each, with its own cert.
+- Path changes (after the slash): one listener with a path-based rule.
+- Backend port, protocol and host header go in the backend settings. Users can hit 443 while the app listens on 8080.
+- 502: check backend health first, then the probe's host header (default is `127.0.0.1`), then NSG/UDR from the gateway subnet.
+
+### Load Balancer rules
+
+- In, to any VM: load balancing rule.
+- In, to one specific VM: inbound NAT rule (port forwarding).
+- Out: outbound rule. If outbound calls fail under load, suspect SNAT port exhaustion. NAT Gateway is usually the better fix.
+
+### DNS
+
+- 168.63.129.16 is Azure DNS. It only works from inside a VNet, so on-prem cannot forward to it.
+- Name the resolver endpoint from Azure's side. On-prem asking Azure uses the inbound endpoint. Azure asking on-prem uses the outbound endpoint plus a forwarding ruleset linked to the VNet.
+- On-prem forwards the public name (`vault.azure.net`), not the `privatelink` one.
+- Getting a public IP for a private endpoint: the private DNS zone is probably not linked to that VNet. Peering does not carry zone links.
+
+### Practice questions I missed
+
+| Question | I said | Answer |
+|---|---|---|
+| Private TCP 1433 across VMs in one region | Application Gateway | Internal Load Balancer (App Gateway can proxy TCP now, but it is not the default pick) |
+| `/images` and `/api` to different pools | Load Balancer | Application Gateway, path-based rule |
+| 502, but curl to the backend IP works | Port | Host header on the probe first, then port or NSG |
+| Two hostnames on one gateway and one IP | Two backend pools, later a path-based rule | Two multi-site listeners |
+| VMs fail calling an external API under load | Load balancing rule | SNAT ports, outbound rule |
+| 443 across three VMs, 50002 to VM2 for SSH | Listeners and backend settings | Load balancing rule plus inbound NAT rule |
 
 ## Questions I still have
-- 
+- AZ-700: VPN, ExpressRoute and Virtual WAN are still to study. They scored about 42% and carry 20-25% of the exam.
 
 ## Next week
 - 
