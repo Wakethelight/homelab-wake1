@@ -1,5 +1,7 @@
 # Roadmap: Nov 2026 to Feb 2027
 
+> Revised 2026-12-27: one DevSecOps piece and one "you write this" block per build day, from Week 6 on. See [Learning by writing](#learning-by-writing-and-devsecops).
+>
 > Revised 2026-12-22: Azure work is combined so each hourly resource is built once, AI moved forward, and all optional work moved to [OVERFLOW.md](OVERFLOW.md). Main plan now ends Week 10.
 
 Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is where networking, policy, AKS, databases and AI live. Everything is built from code in this repo. A standing theme from Week 4 on: wire the Pi lab and Azure together wherever it makes sense (deploy to both, link the networks, send data across).
@@ -23,6 +25,20 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 - **Optional work lives in [OVERFLOW.md](OVERFLOW.md)**, a separate tick-off list. Nothing in this roadmap waits on it.
 - **Design first:** each build doc opens with the problem, the constraints and 2 or 3 options. I write my pick as a short ADR before reading the build steps.
 
+## Learning by writing, and DevSecOps
+
+Decided 2026-12-27. Copying and skimming was not building skill, so each build day in a week doc has one part I write myself. It comes with requirements, a docs link and a check, and the answer is at the bottom of the doc. The rest stays ready to paste. I try for 15 to 20 minutes, then ask for a hint, not the answer.
+
+DevOps here means one loop: plan, code, test, release, deploy, monitor, learn. DevSecOps puts the security checks inside that loop.
+
+| Wk | DevSecOps piece I write | Skill | Was |
+|---|---|---|---|
+| 6 | TFLint and Checkov in `terraform.yml`: warn, freeze a baseline, then block | YAML, Terraform | H1 |
+| 7 | Pre-commit hooks with a secret scan, plus Dependabot. Small, because this is the longest week | Git, PowerShell | H3, H2 |
+| 8 | Trivy scan and SBOM for the lab-api image, plus a Python test for a bug I plant | Python | F8 |
+| 9 | Separate CI identities for plan and apply | Terraform, Entra | F3 |
+| 10 | Flux on `k8s/sandbox/`: change something by hand and watch it get put back. Moves to the buffer if the week is full | GitOps | I2 |
+
 ## How plans and logs work
 
 - **Plan:** `docs/week-NN.md`. Claude writes and replaces these.
@@ -32,7 +48,7 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 ## Certification direction (decided 2026-12-03)
 
 - **CKA: not pursuing.** Kubernetes stays a learning focus, with short timed drills for fluency but no exam, no killer.sh, no kubeadm upgrade drills. Etcd snapshot and restore stays, because this cluster has an etcd history.
-- **AZ-700 (Azure Network Engineer Associate) is the exam to book.** Book it when a free Microsoft practice assessment comes back comfortably above passing. First check in Week 6, second in Week 9. Target sit window: Jan 25 to Feb 21, flexible.
+- **AZ-700 (Azure Network Engineer Associate) is the exam to book.** Book it when a free Microsoft practice assessment comes back comfortably above passing. First check done early, on 2026-12-23: 61% (app delivery 40%, connectivity 42%, network security 91%). Second check in Week 9. Target sit window: Jan 25 to Feb 21, flexible.
 - **SC-500 (Cloud and AI Security Engineer Associate) is a loose, when-ready goal.** No date. Wednesdays build toward it. It overlaps AZ-700 in network security and Private Link.
 - **Applied Skills:** free and worth doing alongside. Done: Configure secure access to your workloads using Azure networking (last year); Secure storage for Azure Files and Azure Blob Storage (2026-12-08). Next picks are K6 and K7 in [OVERFLOW.md](OVERFLOW.md).
 - **Not targets:** AZ-500 is retired (SC-500 replaces it). AZ-400 and the DevOps Engineer Expert certification retire on 2027-02-01. AZ-204 became AI-200.
@@ -58,8 +74,8 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 | Wk | Dates | One Azure build (Tue to Thu) | What it adds to the lab | Milestone |
 |---|---|---|---|---|
 | 0-4 | Nov 13 to Dec 10 | Foundation, policy, Private Link, hub NVA, private AKS | Pi cluster, Homepage, alerts, Lab API, Prometheus + Grafana | done |
-| 5 | Dec 22 to Jan 1 *(holiday pace)* | **Secure platform:** AKS + Azure Policy + Key Vault with workload identity + network security, in one cluster session | Triage agent v0: reads the Pi cluster, asks a model in Azure, posts to Discord | |
-| 6 | Jan 4 to 8 | **Front door:** Application Gateway + WAF in front of the AKS app. Compare Load Balancer, Front Door and Traffic Manager on paper | Agent triggered by alerts and scored on all 8 sandbox faults | AZ-700 practice assessment #1 |
+| 5 | Dec 22 to Dec 23 *(finished early)* | **Secure platform:** AKS + Azure Policy + Key Vault with workload identity + network security, in one cluster session | Triage agent v0: reads the Pi cluster, asks a model in Azure, posts to Discord | done, AZ-700 practice #1: 61% |
+| 6 | Jan 4 to 8 *(can start early)* | **Front door:** Application Gateway + WAF in front of the AKS app. Compare Load Balancer, Front Door and Traffic Manager on paper | Agent triggered by alerts and scored on all 8 sandbox faults | App delivery questions, the weakest section |
 | 7 | Jan 11 to 15 | **Hybrid:** VPN gateway + DNS Private Resolver + Foundry private endpoint, in one apply | Agent reaches its model over the VPN, with public access off | |
 | 8 | Jan 18 to 22 | **AI platform:** API Management as AI gateway + Foundry guardrails. AZ-700 gaps on paper: ExpressRoute, Virtual WAN, Virtual Network Manager | Postgres on the Pi, storing agent results | |
 | 9 | Jan 25 to 29 | **No new build:** AZ-700 review, fix every miss | HolmesGPT vs my agent, written as a build-or-buy ADR | AZ-700 practice #2. **Book it** if the score allows |
@@ -105,7 +121,9 @@ One session per week, so the commands stay in your hands. Ingress practice uses 
 - Agent v0: Python, reusing the lab-api image pattern. Read-only ServiceAccount: pods, pod logs, events, Deployments and Services. No Secrets, no ConfigMaps, no Jobs, because the sandbox answers live in ConfigMaps and Jobs.
 - Design decision: how the Pi authenticates to the model, and what data is allowed to leave the cluster.
 
-### Week 6: front door + agent v1
+### Week 6: front door + pipeline checks + agent v1
+- Plan: [docs/week-06.md](docs/week-06.md).
+- The pipeline blocks new Terraform findings. The old ones are frozen in `terraform/.checkov.baseline`, and that list should only get shorter.
 - Application Gateway + WAF in front of the AKS app. Break it: failed health probe, blocked request.
 - Agent v1: triggered by an alert, scored on the 8 sandbox faults. I diagnose first, then reveal its answer.
 - Attack it: put instructions in a pod's log and check that the agent does not follow them.

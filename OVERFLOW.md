@@ -4,6 +4,7 @@ Optional builds for when I have the interest and the time. This is separate from
 
 **Rules**
 - Nothing in the roadmap waits on anything here, and nothing here has a due date.
+- **Moved to the main plan** means it is no longer optional: H1, H2, H3, F8, F3 and I2 are now in Weeks 6 to 10 of the roadmap. Tick them here when they are done.
 - Tick a box by changing `[ ]` to `[x]`. Add, delete or reorder freely. IDs never get reused, so gaps are fine.
 - Each TL;DR is the shape of the job, not a full runbook. Look up current versions and prices before building.
 - Anything in Azure that bills by the hour goes in `lab-ephemeral`, so the nightly destroy catches it.
@@ -17,8 +18,8 @@ Optional builds for when I have the interest and the time. This is separate from
 | I have... | Try |
 |---|---|
 | 15-30 minutes | B1, C3, G1 |
-| An hour | B4, C1, D2, F3, H1 |
-| A weekend hour or two | B8, C6, E1, H4, J8 |
+| An hour | B4, C1, D2, H4 |
+| A weekend hour or two | B8, C6, E1, J8 |
 | An itch to design, not build | K1, K2, K3 |
 | Something to show off | C2, D6, J2, J10 |
 
@@ -231,7 +232,7 @@ The triage agent itself is in the main plan. These extend it.
 - [ ] **F2. Pin Defender plans to Free in Terraform** · S · free
   - **TL;DR:** Add `azurerm_security_center_subscription_pricing` for each plan with tier Free in `guardrails`.
   - **Done when:** The plan is clean, and a plan turned on by hand shows up as drift.
-- [ ] **F3. Split the CI identity into plan and apply** · M · free
+- [ ] **F3. Split the CI identity into plan and apply** · M · free · moved to the main plan, Week 9
   - **TL;DR:** Create a second identity with Reader plus state access, trusted only for `pull_request`. Limit the Contributor identity to the `main` branch or a protected environment. Revise ADR 0007 to match.
   - **Done when:** A PR workflow cannot change anything in Azure, and you proved it by trying.
 - [ ] **F4. Privileged Identity Management** · S · check license
@@ -246,7 +247,7 @@ The triage agent itself is in the main plan. These extend it.
 - [ ] **F7. Signed images** · M · free
   - **TL;DR:** Sign the lab-api image in GitHub Actions with cosign keyless signing. Verify it by hand, then enforce it with an admission policy in `sandbox`.
   - **Done when:** An unsigned image is refused.
-- [ ] **F8. SBOM and vulnerability scan** · M · free
+- [ ] **F8. SBOM and vulnerability scan** · M · free · moved to the main plan, Week 8
   - **TL;DR:** Add Trivy to `lab-api.yml` after the image build. Produce an SBOM as an artifact and fail on fixable critical findings.
   - **Done when:** A PR using an old base image fails with a readable reason.
 - [ ] **F9. Microsoft Sentinel starter** · M · $
@@ -306,13 +307,13 @@ The triage agent itself is in the main plan. These extend it.
 
 ## H. Development and CI/CD
 
-- [ ] **H1. Static checks for Terraform** · M · free
+- [ ] **H1. Static checks for Terraform** · M · free · moved to the main plan, Week 6
   - **TL;DR:** Add TFLint and Checkov or Trivy config scanning to `terraform.yml`. Start as warnings, fix or suppress with a reason, then make them block.
   - **Done when:** An open NSG rule fails the PR.
-- [ ] **H2. Dependabot or Renovate** · S · free
+- [ ] **H2. Dependabot or Renovate** · S · free · moved to the main plan, Week 7
   - **TL;DR:** Add a config covering GitHub Actions, Terraform providers, Docker and pip. Group minor updates so you get one PR a week.
   - **Done when:** The first bot PR is merged after CI passes.
-- [ ] **H3. Pre-commit hooks** · S · free
+- [ ] **H3. Pre-commit hooks** · S · free · moved to the main plan, Week 7
   - **TL;DR:** Add `.pre-commit-config.yaml` with `terraform fmt`, YAML lint and a secret scanner such as gitleaks.
   - **Done when:** A fake token is blocked before it reaches this public repo.
 - [ ] **H4. `terraform test`** · M · free
@@ -339,7 +340,7 @@ The triage agent itself is in the main plan. These extend it.
 - [ ] **I1. Arc-connect the Pi cluster** · M · free
   - **TL;DR:** Check arm64 support for the Arc agents, run `az connectedk8s connect`, and browse the cluster from the portal.
   - **Done when:** The Pi nodes show in Azure Resource Graph.
-- [ ] **I2. GitOps with Flux** · L · free, or $ through Arc
+- [ ] **I2. GitOps with Flux** · L · free, or $ through Arc · moved to the main plan, Week 10
   - **TL;DR:** Start with one app: point Flux at `k8s/sandbox/`, change it by hand, and watch Flux put it back. Run it standalone for free, or as the Arc extension.
   - **Watch out:** Through Arc, GitOps is billed per vCPU after the first 6 free, and three Pi 5s have 12. Check the current rate.
   - **Done when:** You deploy with a merge instead of `apply.sh`.

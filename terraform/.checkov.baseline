@@ -1,0 +1,95 @@
+{
+    "failed_checks": [
+        {
+            "file": "/envs/lab-core/network.tf",
+            "findings": [
+                {
+                    "resource": "azurerm_subnet.hub_mgmt",
+                    "check_ids": [
+                        "CKV2_AZURE_31"
+                    ]
+                }
+            ]
+        },
+        {
+            "file": "/envs/lab-core/platform.tf",
+            "findings": [
+                {
+                    "resource": "azurerm_cognitive_account.foundry",
+                    "check_ids": [
+                        "CKV2_AZURE_22",
+                        "CKV_AZURE_134",
+                        "CKV_AZURE_238"
+                    ]
+                }
+            ]
+        },
+        {
+            "file": "/envs/lab-ephemeral/main.tf",
+            "findings": [
+                {
+                    "resource": "azurerm_kubernetes_cluster.lab",
+                    "check_ids": [
+                        "CKV_AZURE_117",
+                        "CKV_AZURE_168",
+                        "CKV_AZURE_170",
+                        "CKV_AZURE_171",
+                        "CKV_AZURE_226",
+                        "CKV_AZURE_227",
+                        "CKV_AZURE_232",
+                        "CKV_AZURE_4",
+                        "CKV_AZURE_7"
+                    ]
+                }
+            ]
+        },
+        {
+            "file": "/modules/key-vault/key-vault.tf",
+            "findings": [
+                {
+                    "resource": "module.kv_platform.azurerm_key_vault.main",
+                    "check_ids": [
+                        "CKV2_AZURE_32",
+                        "CKV_AZURE_109",
+                        "CKV_AZURE_110",
+                        "CKV_AZURE_42"
+                    ]
+                }
+            ]
+        },
+        {
+            "file": "/modules/linux-vm/linux-vm.tf",
+            "findings": [
+                {
+                    "resource": "module.vm_hub_nva.azurerm_linux_virtual_machine.this",
+                    "check_ids": [
+                        "CKV_AZURE_50"
+                    ]
+                },
+                {
+                    "resource": "module.vm_spoke1_test.azurerm_linux_virtual_machine.this",
+                    "check_ids": [
+                        "CKV_AZURE_50"
+                    ]
+                }
+            ]
+        },
+        {
+            "file": "/modules/storage-account/storage-account.tf",
+            "findings": [
+                {
+                    "resource": "module.storage_pl.azurerm_storage_account.this",
+                    "check_ids": [
+                        "CKV2_AZURE_1",
+                        "CKV2_AZURE_38",
+                        "CKV2_AZURE_40",
+                        "CKV2_AZURE_41",
+                        "CKV_AZURE_206",
+                        "CKV_AZURE_33",
+                        "CKV_AZURE_44"
+                    ]
+                }
+            ]
+        }
+    ]
+}
