@@ -39,7 +39,7 @@ New this week. Every code block is one of three kinds:
 | TFLint Azure rules | 0.33.0 | **Your `.tflint.hcl` files are wrong, see 3.1** |
 | Checkov | 3.4.18 | Installed with pip, so there is no third-party action to trust |
 | F5 chart | 2.9.1 | Same as Week 5 |
-| lab-api | 0.1.5 now, 0.1.7 in Session 5 | 0.1.6 and ADR 0009 belong to `docs/live-map-build-1.md`. You can build that before or after this week, or not at all |
+| lab-api | 0.1.5 now, 0.1.7 in Session 5 | 0.1.6 and ADR 0009 belong to `docs/live-map/build-1-overview-api.md`. You can build that before or after this week, or not at all |
 
 Expected cost: under $3 if you destroy after Session 4.
 

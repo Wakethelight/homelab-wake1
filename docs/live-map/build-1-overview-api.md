@@ -19,7 +19,7 @@ One JSON answer that describes the whole Pi side of the lab: nodes, Deployments,
 
 I recommend **B**, and the steps build it. Write your own pick in `docs/adr/0009-map-api.md` (problem, pick, why not the others; 10 lines is enough).
 
-**Changes from [live-map-design.md](live-map-design.md), found while building this:**
+**Changes from [design.md](design.md), found while building this:**
 
 - **Replica counts are not enough for the sandbox.** With `bad-selector`, `bad-targetport` and `deny-all-netpol`, every pod stays Ready. So the API also asks the sandbox app for `/healthz`.
 - **Counts can give an answer away.** "0 of 0 ready" means `scaled-to-zero`. The sandbox block only ever says "not answering", "rollout not finished" or "answering".
@@ -497,11 +497,17 @@ if __name__ == "__main__":
 
 ### Run the tests on your PC
 
-This needs Python 3.13. Without it, skip this and let the pull request run them.
+From the repo root, check your Python first:
+
+```powershell
+python --version
+```
+
+It needs 3.11 or newer. If the command is not found, or it opens the Microsoft Store, skip this and let the pull request run the tests. Run these one at a time, and stop if one shows an error:
 
 ```powershell
 cd lab-api
-py -3.13 -m venv $env:TEMP\lab-api-venv
+python -m venv $env:TEMP\lab-api-venv
 & $env:TEMP\lab-api-venv\Scripts\python.exe -m pip install -q -r requirements.txt
 & $env:TEMP\lab-api-venv\Scripts\python.exe -m unittest discover -s tests -t .
 cd ..
@@ -666,7 +672,7 @@ git grep -n "0\.1\.5" -- "*.yaml" "*.yml" "*.py"
 Commit:
 
 ```powershell
-git add docs/live-map-build-1.md
+git add docs/live-map/build-1-overview-api.md
 git add docs/adr/0009-map-api.md
 git add lab-api/app/overview_core.py
 git add lab-api/app/overview.py
