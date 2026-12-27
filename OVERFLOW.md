@@ -109,6 +109,9 @@ Optional builds for when I have the interest and the time. This is separate from
 - [ ] **B17. Rebuild-the-cluster drill** · L · free
   - **TL;DR:** Write the full rebuild order from the repo, then test it on one namespace: delete it, restore Secrets from Bitwarden, run `apply.sh`.
   - **Done when:** The runbook has real timings and every surprise you hit.
+- [ ] **B18. Rolling node updates** · L · free · after J13
+  - **TL;DR:** A script that updates one node at a time: check that all three nodes are Ready, take an etcd snapshot, drain, update, reboot, wait for Ready, uncordon, then the next. It stops at the first failure. Run it by hand from outside the cluster first, and add a button only once it is boring. For K3s itself, compare it with the system-upgrade-controller (see B10).
+  - **Done when:** All three nodes are updated in one run with the API up throughout, and a node that does not come back stops the run.
 
 ## C. Monitoring and observability
 
@@ -143,6 +146,9 @@ Optional builds for when I have the interest and the time. This is separate from
 - [ ] **C10. Azure Managed Grafana trial** · M · $$
   - **TL;DR:** Check the current free-trial terms, create one instance, connect it to Azure Monitor, rebuild one dashboard and compare it with the Pi's Grafana.
   - **Done when:** You have half a page on when you would pay for it.
+- [ ] **C11. Grafana starter alerts, kept in git** · M · free
+  - **TL;DR:** Disk over 80%, available memory under 10%, node temperature over 75 C, a stuck rollout, and exporter gone with `absent()`. Send them to Discord and load them from `k8s/monitoring/` instead of clicking them together.
+  - **Done when:** Each one has fired once on purpose, and the rules come back after the Grafana volume is deleted.
 
 ## D. AI and agents
 
@@ -387,7 +393,7 @@ The triage agent itself is in the main plan. These extend it.
   - **TL;DR:** Create a Kuma maintenance window for your play times so only critical alerts reach you.
   - **Done when:** A test warning stays quiet, and a real outage does not.
 - [ ] **J8. Live map, part 1: overview API** · M · free · ready to start
-  - **TL;DR:** Add `/api/v1/overview` to lab-api: nodes, chosen Deployments, CronJob last-success times, node temperature and disk from Prometheus, and monitors down from Kuma. Use a new `map-reader` ServiceAccount with no access to Jobs or ConfigMaps, so it cannot leak a sandbox answer. The design is in `docs/live-map-design.md`.
+  - **TL;DR:** Add `/api/v1/overview` to lab-api: nodes, chosen Deployments, CronJob last-success times, node temperature and disk from Prometheus, and monitors down from Kuma. Use a new `map-reader` ServiceAccount with no access to Jobs or ConfigMaps, so it cannot leak a sandbox answer. The design is in `docs/live-map/design.md`.
   - **Done when:** One `curl` shows a sandbox fault as a symptom, and with Prometheus stopped the endpoint still answers and marks those values "unknown".
 - [ ] **J9. Live map, part 2: list page** · M · free · after J8
   - **TL;DR:** Serve one plain HTML page from the same app: problems first, then every item grouped by area. Publish it with a Tailscale Ingress and link it from Homepage. Keep it read-only, because there is no login. J1 already shows nodes and three services; this one covers the whole lab.
@@ -401,6 +407,9 @@ The triage agent itself is in the main plan. These extend it.
 - [ ] **J12. Live map, part 5: alert replay** · M · free · after J10 and Week 8
   - **TL;DR:** Read the last triage run from Postgres and light up its path: Kuma, agent, Foundry, Discord. Respect the browser's reduced-motion setting.
   - **Done when:** You can replay the last real alert, and the cause stays hidden until the drill is solved.
+- [ ] **J13. Maintenance mode** · L · free · after J9 and Week 6
+  - **TL;DR:** Start and End buttons on the ops console. A window has a scope (one node or the whole lab), a reason and an end time, and it ends by itself. Alerts are labelled and quiet while it runs, and the live map shows it. Decide first: pause each tool, or send Kuma and Grafana through one relay that knows about the window.
+  - **Done when:** A planned reboot stays quiet, an unplanned failure on another node still alerts, and a forgotten window closes on its own.
 
 ## K. Architecture practice and credentials
 

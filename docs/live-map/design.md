@@ -1,13 +1,13 @@
 # Live map: design note
 
-One page that shows the whole lab: the Pi cluster, Azure core, Azure ephemeral and the outside services. It updates itself when something is deployed or destroyed. The build steps are J8 to J12 in [OVERFLOW.md](../OVERFLOW.md). Nothing in the roadmap waits on this.
+One page that shows the whole lab: the Pi cluster, Azure core, Azure ephemeral and the outside services. It updates itself when something is deployed or destroyed. The build steps are J8 to J12 in [OVERFLOW.md](../../OVERFLOW.md). Nothing in the roadmap waits on this.
 
-- Status: idea, not started
+- Status: part 1 (J8) in progress since 2026-12-27. Progress is in [README.md](README.md)
 - Date: 2026-12-23
 
 ## What it is, and what it is not
 
-- It is read-only. The action buttons are a separate app, the ops console ([ops-console-build.md](ops-console-build.md), J1), with its own permissions.
+- It is read-only. The action buttons are a separate app, the ops console ([ops-console-build.md](../ops-console-build.md), J1), with its own permissions.
 - It is not a monitor. Kuma, Prometheus and Healthchecks still decide what is wrong. The map only displays it and never sends an alert.
 - It never shows the cause of a sandbox fault, only the symptom.
 
@@ -145,7 +145,7 @@ Draw the blocks as SVG. Each one is three flat faces, so no 3D library is needed
 ## Commit
 
 ```powershell
-git add docs/live-map-design.md
+git add docs/live-map/design.md
 git add OVERFLOW.md
 git commit -m "Add live map design note and overflow items J8 to J12"
 git push

@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: map-api
+  namespace: map
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: map-api
+  template:
+    metadata:
+      labels:
+        app: map-api
+    spec:
+      serviceAccountName: map-reader   # map-rbac.yaml
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: map-api
+          image: ghcr.io/wakethelight/lab-api:0.1.6
+          imagePullPolicy: IfNotPresent
+          command: ["uvicorn", "app.overview:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+          ports:
+            - containerPort: 8080
+          env:
+            - name: PROMETHEUS_URL
+              value: http://prometheus-server.monitoring.svc.cluster.local
+            - name: KUMA_URL
+              value: http://uptime-kuma.kuma.svc.cluster.local:3001
+            - name: KUMA_SLUGS        # published status pages, same slugs Homepage uses
+              value: lab,apps,gw
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 10
+            periodSeconds: 20
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: map-api
+  namespace: map
+spec:
+  selector:
+    app: map-api
+  ports:
+    - port: 8080
+      targetPort: 8080
