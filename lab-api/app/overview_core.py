@@ -1,0 +1,138 @@
+"""Pure logic for the live map: turn facts from each source into one overview.
+
+No Kubernetes and no network here, so the tests run without a cluster.
+Every rule returns (state, detail). States: up, warn, down, maintenance, off, unknown.
+"""
+
+from datetime import datetime, timedelta
+
+# Display colors only. These never send an alert: Kuma and Grafana own alerting.
+TEMP_WARN_C = 75
+DISK_WARN_PCT = 80
+RUNNING_GRACE = timedelta(minutes=10)
+
+KUMA_STATES = {0: "down", 1: "up", 2: "warn", 3: "maintenance"}
+
+
+def node_state(ready: bool, cordoned: bool, temp_c: float | None, disk_pct: float | None) -> tuple[str, str]:
+    if cordoned:  # someone did this on purpose, so it is not a problem
+        return "maintenance", "cordoned" if ready else "cordoned, not ready"
+    if not ready:
+        return "down", "not ready"
+    if temp_c is not None and temp_c >= TEMP_WARN_C:
+        return "warn", f"{temp_c:.0f} C"
+    if disk_pct is not None and disk_pct >= DISK_WARN_PCT:
+        return "warn", f"disk {disk_pct:.0f}% full"
+    return "up", "ready"
+
+
+def deployment_state(want: int, ready: int, settled: bool) -> tuple[str, str]:
+    if want == 0:
+        return "off", "scaled to 0"
+    if ready == 0:
+        return "down", f"0 of {want} ready"
+    if ready < want:
+        return "warn", f"{ready} of {want} ready"
+    if not settled:
+        return "warn", "rollout not finished"
+    return "up", f"{ready} of {want} ready"
+
+
+def probed_state(answers: bool, settled: bool) -> tuple[str, str]:
+    """For the sandbox: symptoms only. Replica counts would give an answer away."""
+    if not answers:
+        return "down", "not answering"
+    if not settled:
+        return "warn", "rollout not finished"
+    return "up", "answering"
+
+
+def cronjob_state(
+    suspended: bool,
+    running: bool,
+    last_schedule: datetime | None,
+    last_success: datetime | None,
+    now: datetime,
+) -> tuple[str, str]:
+    if suspended:
+        return "off", "suspended"
+    if last_schedule is None:
+        return "off", "has not run yet"
+    if last_success is not None and last_success >= last_schedule:
+        return "up", "last run succeeded"
+    if running and now - last_schedule < RUNNING_GRACE:
+        return "up", "running now"
+    return "warn", "last run did not succeed"
+
+
+
+def _item(kind: str, name: str, namespace: str | None, state: tuple[str, str], **extra) -> dict:
+    parts = [kind, namespace, name] if namespace else [kind, name]
+    return {"id": "/".join(parts), "kind": kind, "name": name, "namespace": namespace,
+            "area": "home", "state": state[0], "detail": state[1], **extra}
+
+
+def build(cluster: dict, metrics: dict, monitors: dict, now: datetime) -> dict:
+    """Each argument is one source: {"ok": bool, "age_seconds": int | None, "value": ...}.
+
+    When a source stops answering, ok is False and value is the last good answer (or None).
+    """
+    facts = cluster["value"] or {"nodes": [], "deployments": [], "cronjobs": []}
+    readings = metrics["value"] or {}
+    items = []
+
+    for n in facts["nodes"]:
+        r = readings.get(n["name"], {})
+        fresh = metrics["ok"] and bool(r)
+        temp, disk = r.get("temp_c"), r.get("disk_pct")
+        # An old temperature must not turn a node yellow, so only fresh values are judged.
+        state = node_state(n["ready"], n["cordoned"], temp if fresh else None, disk if fresh else None)
+        items.append(_item("node", n["name"], None, state, readings={
+            "state": "ok" if fresh else "unknown", "temp_c": temp, "disk_pct": disk,
+            "age_seconds": metrics["age_seconds"]}))
+
+    for d in facts["deployments"]:
+        if d["answers"] is None:
+            state = deployment_state(d["want"], d["ready"], d["settled"])
+        else:
+            state = probed_state(d["answers"], d["settled"])
+        items.append(_item("deployment", d["name"], d["namespace"], state))
+
+    for c in facts["cronjobs"]:
+        state = cronjob_state(c["suspended"], c["running"], c["last_schedule"], c["last_success"], now)
+        items.append(_item("cronjob", c["name"], c["namespace"], state, last_success=c["last_success"]))
+
+    checks = [{"id": f"monitor/{m['id']}", "name": m["name"], "state": KUMA_STATES.get(m["status"], "unknown")}
+              for m in monitors["value"] or []]
+
+    # A silent source means "we do not know", never "everything is fine" or "everything is gone".
+    if not cluster["ok"]:
+        for i in items:
+            i["state"], i["detail"] = "unknown", f"was: {i['state']}, {i['detail']}"
+    if not monitors["ok"]:
+        for m in checks:
+            m["state"] = "unknown"
+
+    items.sort(key=lambda i: (i["kind"], i["id"]))  # fixed order, so map blocks do not jump
+    checks.sort(key=lambda m: m["name"].lower())
+    everything = items + checks
+    problems = [i["id"] for s in ("down", "warn") for i in everything if i["state"] == s]
+    sources = {"kubernetes": cluster, "prometheus": metrics, "kuma": monitors}
+
+    if any(i["state"] == "down" for i in everything):
+        status = "down"
+    elif problems:
+        status = "warn"
+    elif not all(s["ok"] for s in sources.values()):
+        status = "unknown"
+    else:
+        status = "up"
+
+    return {
+        "status": status,
+        "generated_at": now,
+        "problems": problems,
+        "sources": {k: {"ok": s["ok"], "age_seconds": s["age_seconds"]} for k, s in sources.items()},
+        "items": items,
+        "monitors": checks,
+    }
