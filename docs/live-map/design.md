@@ -2,7 +2,7 @@
 
 One page that shows the whole lab: the Pi cluster, Azure core, Azure ephemeral and the outside services. It updates itself when something is deployed or destroyed. The build steps are J8 to J12 in [OVERFLOW.md](../../OVERFLOW.md). Nothing in the roadmap waits on this.
 
-- Status: part 1 (J8) in progress since 2026-12-27. Progress is in [README.md](README.md)
+- Status: part 1 (J8) live since 2026-12-27. Progress is in [README.md](README.md)
 - Date: 2026-12-23
 
 ## What it is, and what it is not
@@ -41,6 +41,7 @@ Position is automatic: each area is a grid and a new block takes the next free s
 |---|---|---|
 | up | Found and healthy | Solid color |
 | warn / down | A source reports a problem | Yellow / red |
+| maintenance | A cordoned node, or a Kuma maintenance window. Not a problem | Cyan edge |
 | off | In `map.yaml` with `built: true`, but not found in Azure | Outline, "off" |
 | planned | In `map.yaml` with `built: false` | Outline, "Week N" |
 | unknown | The source did not answer | Last known state, faded, with its age |
@@ -74,8 +75,8 @@ links:
 ### Kubernetes
 
 - Create a new ServiceAccount, `map-reader`. Do not widen `pulse-reader`, because the daily digest uses it too.
-- Grant get/list on nodes, pods, deployments and cronjobs.
-- Do **not** grant Jobs or ConfigMaps. The sandbox answers live there. A CronJob's own status already has `lastScheduleTime` and `lastSuccessfulTime`, which is enough.
+- Grant list on nodes, deployments and cronjobs.
+- Do **not** grant Pods, Jobs or ConfigMaps. A pod status such as `ImagePullBackOff` would be a spoiler too. The sandbox answers live there. A CronJob's own status already has `lastScheduleTime` and `lastSuccessfulTime`, which is enough.
 
 ### Azure
 
@@ -139,7 +140,7 @@ Draw the blocks as SVG. Each one is three flat faces, so no 3D library is needed
 ## Decisions to make before building
 
 1. Federation (I4) or a second client secret for the Azure sign-in.
-2. Same lab-api Deployment, or a separate one for the map. A separate one keeps the Azure credential away from the digest and the Homepage card.
+2. Decided 2026-12-27: a separate Deployment, `map-api` (ADR 0009). It keeps the Azure credential away from the digest and the Homepage card.
 3. Whether pi-gw gets its own node-exporter. It is not in the cluster, so Prometheus has no temperature for it today.
 
 ## Commit

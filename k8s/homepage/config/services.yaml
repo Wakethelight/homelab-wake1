@@ -81,6 +81,10 @@
         icon: bitwarden.png
         href: https://vault.bitwarden.com
         description: Password manager
+    - HealthchecksIO:
+        icon: healthchecks.png
+        href: https://healthchecks.io/projects/8529d748-0342-4c1f-a576-09ff26c642af/checks/
+        description: External Health Check
 - WoW-Stats:
     - Wokenrage:
         icon: mdi-sword
