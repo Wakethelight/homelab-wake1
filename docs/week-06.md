@@ -39,7 +39,7 @@ New this week. Every code block is one of three kinds:
 | TFLint Azure rules | 0.33.0 | **Your `.tflint.hcl` files are wrong, see 3.1** |
 | Checkov | 3.4.18 | Installed with pip, so there is no third-party action to trust |
 | F5 chart | 2.9.1 | Same as Week 5 |
-| lab-api | 0.1.5 now, 0.1.7 in Session 5 | 0.1.6 and ADR 0009 belong to `docs/live-map/build-1-overview-api.md`. You can build that before or after this week, or not at all |
+| lab-api | 0.1.6 now, 0.1.8 in Session 5 | 0.1.7 belongs to `docs/live-map/build-2-phone-page.md`. You can build that before or after this week, or not at all |
 
 Expected cost: under $3 if you destroy after Session 4.
 
@@ -504,7 +504,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: web
-          image: ghcr.io/wakethelight/lab-api:0.1.5
+          image: ghcr.io/wakethelight/lab-api:0.1.6
           ports:
             - { name: http, containerPort: 8080 }
           readinessProbe:
@@ -540,7 +540,7 @@ Your image is built only for the Pi's arm64. The AKS node is amd64. In `.github/
           platforms: linux/arm64,linux/amd64
 ```
 
-The merge rebuilds the current version, `0.1.5`, for both. The Pis keep the copy they already have. If you built the live map first, the current version is `0.1.6`, so use that tag in `web.yaml`.
+The merge rebuilds the current version, `0.1.6`, for both. The Pis keep the copy they already have. If you built live map part 2 first, the current version is `0.1.7`, so use that tag in `web.yaml`.
 
 ## 3.5 Push, and read what it says
 
@@ -1860,7 +1860,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: hook
-          image: ghcr.io/wakethelight/lab-api:0.1.7
+          image: ghcr.io/wakethelight/lab-api:0.1.8
           imagePullPolicy: IfNotPresent
           command: ["uvicorn", "app.hook:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
           ports:
@@ -2136,7 +2136,7 @@ In `k8s/sandbox/scenarios.sh`, three small changes, so a fault can be chosen by 
 
 3. Near the end, `run)    cmd_run ;;` becomes `run)    cmd_run "${2:-}" ;;`
 
-**Version bump:** `0.1.5` becomes `0.1.7` in these six places. `hook.yaml` has it already, so from now on the list is seven. `web.yaml` stays where it is. If you built the live map first, you change `0.1.6` instead, and `k8s/map/map-api.yaml` is one more place (add it to the `git add` lines in 5.7).
+**Version bump:** `0.1.6` becomes `0.1.8` in these seven places. `hook.yaml` has it already, so from now on the list is eight. `web.yaml` stays where it is. If you built live map part 2 first, you change `0.1.7` instead.
 
 - `.github/workflows/lab-api.yml` (`VERSION`)
 - `lab-api/app/main.py`
@@ -2144,6 +2144,7 @@ In `k8s/sandbox/scenarios.sh`, three small changes, so a fault can be chosen by 
 - `k8s/pulse/digest.yaml`
 - `k8s/triage/cronjob.yaml`
 - `k8s/ops/ops-api.yaml`
+- `k8s/map/map-api.yaml`
 
 ## 5.7 Ship it
 
@@ -2155,10 +2156,10 @@ git pull
 git switch -c lab/week-06-agent
 git add lab-api/app/triage_core.py lab-api/app/triage.py lab-api/app/hook.py lab-api/app/main.py
 git add lab-api/tests/test_alert.py lab-api/tests/test_tools.py .github/workflows/lab-api.yml
-git add k8s/pulse/lab-api.yaml k8s/pulse/digest.yaml k8s/ops/ops-api.yaml k8s/sandbox/scenarios.sh
+git add k8s/pulse/lab-api.yaml k8s/pulse/digest.yaml k8s/ops/ops-api.yaml k8s/map/map-api.yaml k8s/sandbox/scenarios.sh
 git add k8s/triage/hook.yaml k8s/triage/kustomization.yaml k8s/triage/cronjob.yaml k8s/triage/attack.yaml
 git add --chmod=+x k8s/triage/create-hook-token.sh k8s/triage/run.sh k8s/triage/score.sh
-git commit -m "Triage agent v1: chosen checks and an alert hook (lab-api 0.1.7)"
+git commit -m "Triage agent v1: chosen checks and an alert hook (lab-api 0.1.8)"
 git push -u origin lab/week-06-agent
 gh pr create --fill
 gh pr checks --watch

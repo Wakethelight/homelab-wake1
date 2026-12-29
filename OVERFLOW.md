@@ -19,7 +19,7 @@ Optional builds for when I have the interest and the time. This is separate from
 |---|---|
 | 15-30 minutes | B1, C3, G1 |
 | An hour | B4, C1, D2, H4 |
-| A weekend hour or two | B8, C6, E1, J8 |
+| A weekend hour or two | B8, C6, E1, J9 |
 | An itch to design, not build | K1, K2, K3 |
 | Something to show off | C2, D6, J2, J10 |
 
@@ -392,11 +392,11 @@ The triage agent itself is in the main plan. These extend it.
 - [ ] **J7. Raid-night mode** · S · free
   - **TL;DR:** Create a Kuma maintenance window for your play times so only critical alerts reach you.
   - **Done when:** A test warning stays quiet, and a real outage does not.
-- [ ] **J8. Live map, part 1: overview API** · M · free · ready to start
+- [x] **J8. Live map, part 1: overview API** · M · free
   - **TL;DR:** Add `/api/v1/overview` to lab-api: nodes, chosen Deployments, CronJob last-success times, node temperature and disk from Prometheus, and monitors down from Kuma. Use a new `map-reader` ServiceAccount with no access to Jobs or ConfigMaps, so it cannot leak a sandbox answer. The design is in `docs/live-map/design.md`.
   - **Done when:** One `curl` shows a sandbox fault as a symptom, and with Prometheus stopped the endpoint still answers and marks those values "unknown".
-- [ ] **J9. Live map, part 2: list page** · M · free · after J8
-  - **TL;DR:** Serve one plain HTML page from the same app: problems first, then every item grouped by area. Publish it with a Tailscale Ingress and link it from Homepage. Keep it read-only, because there is no login. J1 already shows nodes and three services; this one covers the whole lab.
+- [ ] **J9. Live map, part 2: list page** · M · free · ready to start
+  - **TL;DR:** Guide: `docs/live-map/build-2-phone-page.md`. Serve one plain HTML page from the same app: problems first, then every item grouped by area. Publish it with a Tailscale Ingress and link it from Homepage. Keep it read-only, because there is no login. J1 already shows nodes and three services; this one covers the whole lab.
   - **Done when:** It loads on your phone over Tailscale and a drained node shows up within a minute.
 - [ ] **J10. Live map, part 3: the isometric map** · L · free · after J9
   - **TL;DR:** Draw the same data as SVG blocks on four areas: home, Azure core, Azure ephemeral, outside. Place blocks automatically in a grid. Read planned items and connection lines from `map.yaml`, and draw planned items as grey outlines.

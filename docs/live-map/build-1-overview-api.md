@@ -720,6 +720,8 @@ done
 
 ## 7. Read it (node2)
 
+`ov` and `brief` are shortcuts that last only for this terminal session. Paste them again after a new login.
+
 ```bash
 ov() { kubectl get --raw /api/v1/namespaces/map/services/map-api:8080/proxy/api/v1/overview; }
 brief() { ov | python3 -c '
