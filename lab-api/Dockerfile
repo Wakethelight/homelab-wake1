@@ -20,5 +20,9 @@ COPY app ./app
 RUN useradd --system --uid 10001 --no-create-home labapi
 USER 10001
 
+# Set by the workflow from k8s/lab-api-image. Last, so a new version keeps the cached layers.
+ARG VERSION=dev
+ENV LAB_API_VERSION=$VERSION
+
 EXPOSE 8080
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080"]

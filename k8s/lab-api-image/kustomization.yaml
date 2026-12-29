@@ -1,0 +1,7 @@
+# The one place the lab-api version lives. A release changes the newTag line and nothing else.
+# Read by: the apps that list this folder under components, lab-api.yml, and the version check.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+images:
+  - name: ghcr.io/wakethelight/lab-api
+    newTag: "0.1.9"

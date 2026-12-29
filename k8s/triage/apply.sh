@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 kubectl get ns sandbox >/dev/null
+bash ../lab-api-image/guard.sh triage "$@"
 kubectl apply -k .
 kubectl -n triage get cronjob
 kubectl -n triage get secret triage-agent >/dev/null 2>&1 \

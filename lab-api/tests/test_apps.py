@@ -20,6 +20,9 @@ ME = "me@example.com"
 class MainTest(unittest.TestCase):
     def test_healthz(self):
         self.assertEqual(app.main.healthz(), {"ok": True})
+    def test_version_is_not_typed_in_the_code(self):
+        # The workflow puts the real one in the image. Outside an image it is "dev".
+        self.assertEqual(app.main.app.version, os.environ.get("LAB_API_VERSION", "dev"))
 
 
 @patch("app.ops.audit")

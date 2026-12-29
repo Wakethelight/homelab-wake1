@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: map-api
-          image: ghcr.io/wakethelight/lab-api:0.1.8
+          image: ghcr.io/wakethelight/lab-api
           imagePullPolicy: IfNotPresent
           command: ["uvicorn", "app.overview:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
           ports:

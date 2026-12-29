@@ -6,7 +6,7 @@ Discord posts from the lab cluster, in the `pulse` namespace.
 - **lab-digest**: CronJob that posts a daily node and pod summary with a dashboard link. Runs the Python app in `lab-api/` (`python -m app.digest`) as the read-only ServiceAccount `pulse-reader` (RBAC in `digest-rbac.yaml`).
 - **lab-api**: Deployment and Service (`lab-api.pulse.svc:8080`). Read-only JSON at `/api/v1/status` for Homepage, and `/healthz`. ClusterIP only, no ingress, no auth.
 
-Both CronJobs post to the `#lab-pulse` Discord channel. Image for the digest and the API: `ghcr.io/wakethelight/lab-api:0.1.0` (arm64, public package, built by `.github/workflows/lab-api.yml` on merge to main).
+Both CronJobs post to the `#lab-pulse` Discord channel. Image for the digest and the API: `ghcr.io/wakethelight/lab-api` (arm64, public package, built by `.github/workflows/lab-api.yml` on merge to main).
 
 ## Deploy
 
@@ -42,7 +42,7 @@ The API reads `EXPECTED` at startup, so restart it after a change: `kubectl -n p
 
 ## Releasing a new image
 
-Change code under `lab-api/`, merge to main, wait for the `lab-api` workflow. To ship a new version, bump `VERSION` in the workflow and the image tag in `lab-api.yaml` and `digest.yaml` together. The `0.1.0` tag is mutable (each merge re-pushes it); the `sha-<commit>` tag is the immutable one.
+Change code under `lab-api/` and raise `newTag` in `k8s/lab-api-image/kustomization.yaml`. Merge, wait for the `lab-api` workflow, then run `git pull` and `apply.sh --release` for `pulse`, `ops`, `map` and `triage` on node2. A published version is never overwritten.
 
 ## Rotate the webhook
 

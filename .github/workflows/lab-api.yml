@@ -8,10 +8,14 @@ on:
     branches: [main]
     paths:
       - "lab-api/**"
+      - "k8s/**"
+      - "scripts/check_lab_api_version.py"
       - ".github/workflows/lab-api.yml"
   pull_request:
     paths:
       - "lab-api/**"
+      - "k8s/**"
+      - "scripts/check_lab_api_version.py"
       - ".github/workflows/lab-api.yml"
   workflow_dispatch:
 
@@ -20,9 +24,25 @@ permissions:
 
 env:
   IMAGE: ghcr.io/wakethelight/lab-api
-  VERSION: "0.1.8" # bump here AND in k8s/pulse/lab-api.yaml + k8s/pulse/digest.yaml together
 
 jobs:
+
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2 #the PR's merge commit plus its own parents, so HEAD^1 is main
+      - name: Do all versions match?
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: python3 scripts/check_lab_api_version.py $BASE
+      - name: Read the version
+        id: read
+        run: |
+          version=$(sed -n 's/^ *newTag: "\(.*\)" *$/\1/p' k8s/lab-api-image/kustomization.yaml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -38,28 +58,43 @@ jobs:
         run: python -m unittest discover -s tests -t . -v
 
   image:
-    needs: test
+    needs: [versions, test]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    env:
+      VERSION: ${{ needs.versions.outputs.version }}
     steps:
       - uses: actions/checkout@v6
-      - uses: docker/setup-qemu-action@v4
-        with:
-          platforms: arm64
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Is this version published already?
+        id: tag
+        run: |
+          if docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$VERSION is already published, so nothing was built"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-qemu-action@v4
+        if: steps.tag.outputs.published == 'false'
+        with:
+          platforms: arm64
       - uses: docker/build-push-action@v7
+        if: steps.tag.outputs.published == 'false'
         with:
           context: lab-api
           platforms: linux/arm64
           push: true
+          build-args: |
+            VERSION=${{ env.VERSION }}
           tags: |
             ${{ env.IMAGE }}:${{ env.VERSION }}
             ${{ env.IMAGE }}:sha-${{ github.sha }}
