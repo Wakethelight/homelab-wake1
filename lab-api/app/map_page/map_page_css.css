@@ -1,0 +1,65 @@
+/* Midnight colors, from docs/live-map/design.md */
+:root {
+  --bg: #13122b;
+  --panel: #1e1c40;
+  --text: #ebe9fb;
+  --muted: #b6b2dc;
+  --home: #c0aaff;
+  --down: #ff8f7a;
+  --warn: #ffd76a;
+  --maintenance: #74e0f2;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 20px 16px 40px;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.45 system-ui, sans-serif;
+}
+
+h1 { margin: 0; font-size: 22px; }
+h2 { margin: 24px 0 8px; font-size: 17px; }
+p { margin: 4px 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+#headline { font-size: 20px; }
+#updated { color: var(--muted); font-size: 15px; }
+
+summary { margin-top: 12px; padding: 12px 0; min-height: 20px; cursor: pointer; font-weight: 600; }
+summary span { color: var(--muted); font-weight: 400; }
+
+li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 6px 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--home);
+  border-radius: 6px;
+  background: var(--panel);
+}
+li .name { min-width: 0; overflow-wrap: anywhere; }
+li .name small { display: block; color: var(--muted); font-size: 14px; }
+li .detail { max-width: 55%; text-align: right; }
+
+/* The state is always written in words too, so color is never the only signal. */
+.down { border-color: var(--down); }
+.down .detail, #headline.down { color: var(--down); }
+.warn { border-color: var(--warn); }
+.warn .detail, #headline.warn, #headline.unknown { color: var(--warn); }
+.maintenance { border-color: var(--maintenance); }
+.off, .unknown { border-color: var(--muted); border-left-style: dashed; }
+.off .detail, .unknown .detail { color: var(--muted); }
+
+/* The page itself lost contact: everything below the header is old. */
+body.stale section, body.stale details { opacity: 0.5; }
+body.stale #updated { color: var(--warn); }
+
+/* Computer: use the width. Lists become two or three columns. */
+@media (min-width: 800px) {
+  body { padding: 32px 32px 48px; }
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
+  li { margin: 0; }
+}
