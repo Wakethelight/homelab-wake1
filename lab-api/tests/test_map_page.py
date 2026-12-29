@@ -9,11 +9,11 @@ from app.overview_core import age_text
 
 class AgeText(unittest.TestCase):
     def test_never(self):
-        self.assertEqual(age_text(None), "never")
+        self.assertEqual(age_text(None), "Unknown")
 
     def test_seconds(self):
-        self.assertEqual(age_text(0), "0 s ago")
-        self.assertEqual(age_text(59), "59 s ago")
+        self.assertEqual(age_text(0), "0 sec ago")
+        self.assertEqual(age_text(59), "59 sec ago")
 
     def test_minutes(self):
         self.assertEqual(age_text(60), "1 min ago")
