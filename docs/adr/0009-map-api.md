@@ -1,6 +1,6 @@
 # 0009: Where the live map API runs
 
-- Status: Accepted
+- Status: accepted
 - Date: 2026-12-29
 
 ## Context
@@ -21,9 +21,9 @@ The map needs facts from three places, has no login, must not leak a sandbox ans
 
 **Because:** This allows for control over the map api deployment and reduced blast radius of changes that might need to happen as the environment continues to grow and improve. It also follows a common repeatable pattern, which is consistent with why we use containers/code.
 
-**What I give up:** Option C would be better for specific user control. However, if this wouldnt work with Azure, we would have to have a different avenue for that capability.
+**What I give up:** One more pod and one more version to bump. There is also no login, so anyone on my tailnet can see it.
 
-**What would change my mind:** I think option is is overall a good middle ground.
+**What would change my mind:** If the map needs its own release schedule, I would give it its own image instead of sharing lab-api's.
 
 ## Consequences
 

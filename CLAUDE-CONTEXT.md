@@ -91,13 +91,11 @@
 - 2026-12-27: live map part 1 (OVERFLOW.md J8) is live, lab-api 0.1.6. I wrote `cronjob_state` and the map-reader rules myself.
 - 2026-12-29: live map part 2 (OVERFLOW.md J9) is live, lab-api 0.1.8. I built most of it on my own. 0.1.7 shipped with broken CSS and JS links, because no test checked them; a test does now. Next on the map is J10, the isometric view. No guide yet.
 - Next: docs/week-06.md Session 1 (Helm on the second F5 controller), then Session 2 (ADR 0010 and the front door network).
-- Reserved numbers (updated 2026-12-29): ADR 0009 is the live map API. Week 6 uses ADR 0010 and lab-api 0.1.9. If another live map release ships first, it takes 0.1.9 and Week 6 moves up one.
+- Reserved numbers (updated 2026-12-29): ADR 0008 (ops console) and 0009 (live map API) are written. Week 6 uses ADR 0010 and lab-api 0.1.9. If another live map release ships first, it takes 0.1.9 and Week 6 moves up one.
 
 ## Open items
 - ADR 0003 exemption expires 2027-03-01 (Week 10).
 - The three `.tflint.hcl` files pin azurerm rules `v0.66.0`, which does not exist. Fixed in Week 6 Session 3 (`0.33.0`, without the v).
 - `terraform/.checkov.baseline` freezes the 26 Checkov findings that were on main on 2026-12-27. It starts to count in Week 6 Session 3. Delete an entry when its finding is fixed. The two worth fixing first: no NSG on snet-hub-mgmt (careful, an NSG there also filters the traffic the NVA forwards), and no network policy engine on AKS.
-- ADR 0008 (ops console: in-cluster instead of pi-gw, and the Deployment patch risk) is not written yet. I write it.
-- ADR 0009 (live map API: its own Deployment and account) is not written yet. I write it. The options table is in docs/live-map/build-1-overview-api.md.
 - Grafana user `homepage` is a server admin so the Homepage widget can read stats. Accepted for the lab.
 - The Kuma and monitoring PVCs are not backed up until Week 10.
