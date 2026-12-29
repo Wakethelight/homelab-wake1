@@ -1,7 +1,7 @@
 # 0011: Where the lab-api version lives
 
 - Status: accepted
-- Date:
+- Date: 2026-12-29
 
 ## Context
 

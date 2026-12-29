@@ -90,7 +90,7 @@
 - 2026-12-27: Week 6 plan written (docs/week-06.md). Nothing in it is built yet.
 - 2026-12-27: live map part 1 (OVERFLOW.md J8) is live, lab-api 0.1.6. I wrote `cronjob_state` and the map-reader rules myself.
 - 2026-12-29: live map part 2 (OVERFLOW.md J9) is live, lab-api 0.1.8. I built most of it on my own. 0.1.7 shipped with broken CSS and JS links, because no test checked them; a test does now. Next on the map is J10, the isometric view. No guide yet.
-- H6 (docs/lab-api-version-build.md): one line per lab-api release, shipped as lab-api 0.1.9. This line was merged with that build, so it is true once 0.1.9 is deployed.
+- 2026-12-29: OVERFLOW.md H6 is done (PRs #60 and #61, ADR 0011). A lab-api release changes one line, and 0.1.9 is live. I wrote the pulse kustomization and `wrong_images` myself. The first build failed because the `versions` job had no `outputs` block. The PR could not catch it, because `image` only runs on main.
 - Next: docs/week-06.md Session 1 (Helm on the second F5 controller), then Session 2 (ADR 0010 and the front door network).
 - Reserved numbers (updated 2026-12-29): ADR 0008 (ops console), 0009 (live map API) and 0011 (lab-api version, H6) are taken. Week 6 uses ADR 0010, and lab-api 0.1.10 (Session 3, adds amd64) and 0.1.11 (Session 5, agent v1). If another release ships first, the Week 6 numbers move up one.
 

@@ -5,6 +5,7 @@
 - Ops console: a phone page that shows the three nodes and restarts Homepage, Kuma and the sandbox app (lab-api 0.1.5).
 - Live map part 1 (J8, lab-api 0.1.6): one read-only API for nodes, apps, jobs, temperatures and Kuma checks. I wrote `cronjob_state` in Python and the `map-reader` RBAC rules myself.
 - Live map part 2 (J9, lab-api 0.1.8): a page that lists all of it, with problems first. I built most of it on my own.
+- One-line releases (H6, lab-api 0.1.9): the version lives in one Kustomize component that `pulse`, `ops`, `map` and `triage` share. I wrote the `pulse` kustomization and the `wrong_images` check in Python.
 
 ## Build day: what I built
 - 
@@ -14,6 +15,7 @@
 - The PR failed with "Repository access blocked" before any of my code ran. The cause was a typo in the action name (`actiions/checkout`), so GitHub looked for a different account.
 - The Homepage status check for the ops app could not work, because the NetworkPolicy blocks every pod outside the `tailscale` namespace. I removed the check and kept the link.
 - Live map 0.1.7 shipped with broken CSS and JS links. I found it by comparing the file names in the HTML with the files the app serves. Same kind of fault as the sandbox: a name in one place that did not match another.
+- The first 0.1.9 build failed with `invalid tag "ghcr.io/wakethelight/lab-api:"`. The `versions` job read the version but had no `outputs` block, so the `image` job got an empty value. The PR was green because `image` only runs on `main`.
 
 ## Learned
 - quota and SKU availability are separate checks. `NotAvailableForSubscription` with `type: Zone` blocks only the listed zones, while `type: Location` blocks the region.
@@ -28,6 +30,9 @@
 - When a source goes silent, say "unknown" and show the last value with its age. I tested it by stopping Prometheus, and by stopping the API with the page open.
 - All 68 tests passed with the page broken, because none of them looked at the links. After a bug, add the test that would have caught it.
 - A fix inside an image needs a new version. The nodes use `IfNotPresent`, so they keep the copy they already have for a tag.
+- A tag I can overwrite is not a version. Two nodes could run different code under the same name, so CI now publishes each version once. After a rollback, the fix needs a new number.
+- A plain `apply.sh` now stops if it would change the lab-api version. `--release` says I mean it.
+- GitHub Actions jobs share nothing by default. A value only reaches another job through `outputs` in the first and `needs` in the second, and a missing one is an empty string, not an error.
 
 ## My diagnosis vs the agent's
 

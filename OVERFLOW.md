@@ -116,7 +116,7 @@ Optional builds for when I have the interest and the time. This is separate from
 ## C. Monitoring and observability
 
 - [ ] **C1. lab-api `/metrics` endpoint (next lab-api release)** · M · free
-  - **TL;DR:** Add `prometheus-client`, expose `/metrics`, and annotate the Service so Prometheus scrapes it. Bump the version in all four places.
+  - **TL;DR:** Add `prometheus-client`, expose `/metrics`, and annotate the Service so Prometheus scrapes it. Raise `newTag` in `k8s/lab-api-image/kustomization.yaml`.
   - **Done when:** Prometheus shows the target up and one custom gauge in Grafana.
 - [ ] **C2. WoW Mythic+ score graph** · M · free · needs C1
   - **TL;DR:** Port the Raider.IO call in `wow.sh` to Python and publish one gauge per character. Refresh it on a timer, not on every scrape.
@@ -328,8 +328,8 @@ The triage agent itself is in the main plan. These extend it.
 - [ ] **H5. Manifest validation in CI** · S · free
   - **TL;DR:** Run `kubectl kustomize` on each folder, and pipe the output through kubeconform with the cluster's version.
   - **Done when:** A typo in a manifest fails before `apply.sh`.
-- [ ] **H6. Single source for the lab-api version** · M · free
-  - **TL;DR:** The version lives in four places. Keep it in one file, read it in the workflow and app, and deploy by image digest.
+- [x] **H6. Single source for the lab-api version** · M · free
+  - **TL;DR:** The version lives in four places. Keep it in one file, and read it in the workflow and app. Done 2026-12-29 with lab-api 0.1.9, see `docs/lab-api-version-build.md` and ADR 0011. Digests were left out: CI publishes each version once instead.
   - **Done when:** A release changes one line.
 - [ ] **H7. Native arm64 builds** · S · free
   - **TL;DR:** Switch the image job to a GitHub arm64 runner and remove QEMU.

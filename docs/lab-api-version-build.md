@@ -451,6 +451,7 @@ jobs:
       - name: Is this version published already?
         id: tag
         run: |
+          : "${VERSION:?the versions job sent no version}"
           if docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null; then
             echo "published=true" >> "$GITHUB_OUTPUT"
             echo "::notice::$VERSION is already published, so nothing was built"
@@ -673,15 +674,16 @@ Set `newTag` back to the old version, merge, then `git pull` and `apply.sh --rel
 | `ImagePullBackOff`, and the image has no tag | Someone ran `kubectl apply -f` on one file. There is no `latest` tag | Run that app's `apply.sh` |
 | `ImagePullBackOff` on 0.1.9 | The image was not built yet | Check the `image` job. The old pod keeps serving, and the new one recovers by itself |
 | `versions` says `does not render` | A typo in a `kustomization.yaml` | Run `kubectl kustomize k8s/<app>` and read the error |
+| `image` fails with `the versions job sent no version`, or `invalid tag "...lab-api:"` | The `versions` job has no `outputs` block, so it never passes the version on. The PR stays green, because `image` only runs on `main` | Compare the top of that job with step 6 |
 | `image` is green, but nothing was built | That version is published already | Raise `newTag` |
 | `Permission denied` when you run `./k8s/ops/apply.sh` | That file is not marked executable in git | Use `bash k8s/ops/apply.sh` |
 
 ## Done when
 
-- [ ] A typed version turned your PR red
-- [ ] A plain `apply.sh` refused to change the version
-- [ ] Five workloads run 0.1.9, and the sandbox is still on 0.1.2
-- [ ] ADR 0011 has your own reasons in it
+- [x] A typed version turned your PR red
+- [x] A plain `apply.sh` refused to change the version
+- [x] Five workloads run 0.1.9, and the sandbox is still on 0.1.2
+- [x] ADR 0011 has your own reasons in it
 - [ ] The next release changes one line of version (Week 6, Session 3)
 
 ## Close out (PC)
