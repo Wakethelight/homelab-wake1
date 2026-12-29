@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 kubectl get ns homepage kuma sandbox >/dev/null
+bash ../lab-api-image/guard.sh ops "$@"
 kubectl apply -k .
 kubectl -n ops rollout status deploy/ops-api --timeout=180s
 kubectl -n ops get pod,svc,ingress,networkpolicy

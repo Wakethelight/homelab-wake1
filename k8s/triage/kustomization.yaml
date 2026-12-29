@@ -4,3 +4,5 @@ resources:
   - namespace.yaml
   - rbac.yaml
   - cronjob.yaml
+components:
+  - ../lab-api-image

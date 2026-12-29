@@ -5,3 +5,5 @@ resources:
   - netpol.yaml
   - ops-api.yaml
   - ingress-ts.yaml
+components:
+  - ../lab-api-image
