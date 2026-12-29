@@ -36,6 +36,22 @@
         icon: mdi-restart          # if the icon is missing, use si-kubernetes
         href: https://ops.tail1e129f.ts.net
         description: Ops console
+    - Live Map:
+        icon: mdi-map
+        href: https://map.tail1e129f.ts.net
+        description: The whole lab on one page
+        siteMonitor: http://map-api.map.svc:8080/healthz
+        widget:
+          type: customapi
+          url: http://map-api.map.svc:8080/api/v1/overview
+          refreshInterval: 30000
+          mappings:
+            - field: status
+              label: Status
+              format: text
+            - field: problems
+              label: Problems
+              format: size
     - Grafana:
         icon: grafana.png
         href: https://grafana.tail1e129f.ts.net
