@@ -29,6 +29,8 @@ jobs:
 
   versions:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -77,6 +79,7 @@ jobs:
       - name: Is this version published already?
         id: tag
         run: |
+          : "${VERSION:?the versions job sent no version}"
           if docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null; then
             echo "published=true" >> "$GITHUB_OUTPUT"
             echo "::notice::$VERSION is already published, so nothing was built"
