@@ -1,17 +1,17 @@
-# Live map, part 2: the phone page (OVERFLOW J9)
+# Live map, part 2: the list page (OVERFLOW J9)
 
 One page at `https://map.tail1e129f.ts.net` that shows what part 1 collects: problems first, then nodes, apps, jobs, Kuma checks and data sources. It refreshes every 30 seconds and says so when it loses contact.
 
-- **Time:** about two 1-hour sessions. Session 1 is steps 1 to 5 (code, merged). Session 2 is steps 6 to 9 (cluster and phone).
+- **Time:** about two 1-hour sessions. Session 1 is steps 1 to 5 (code, merged). Session 2 is steps 6 to 9 (cluster and browser).
 - **Cost:** free.
 - **You write two pieces:** one Python function (step 2) and one Ingress (step 4). Both are fill-in-the-blank, with answers at the bottom.
-- **Tested before you got it:** all 68 tests with your pinned packages, and the page in a phone-sized browser when healthy, with three problems, and after losing contact. **Not tested:** your real cluster and phone.
+- **Tested before you got it:** all 68 tests with your pinned packages, and the page at computer and phone size when healthy, with three problems, and after losing contact. **Not tested:** your real cluster.
 
 ## Design
 
 | Option | Good | Bad |
 |---|---|---|
-| A. Python builds the finished HTML | No JavaScript | The phone has to reload the whole page, and it can't tell you that it lost contact |
+| A. Python builds the finished HTML | No JavaScript | The browser has to reload the whole page, and it can't tell you that it lost contact |
 | B. Plain HTML, CSS and JavaScript files that read the API | No build step, and part 3 (the map) can reuse the same data and files | A little JavaScript to look after |
 | C. A framework such as React | Nice for big apps | A build step and many packages, for one page |
 
@@ -26,10 +26,10 @@ From the repo folder, start from the current `main`:
 ```powershell
 git switch main
 git pull
-git switch -c lab/map-page
+git switch -c lab/map-list-page
 ```
 
-**Expect:** `Switched to a new branch 'lab/map-page'`. If you already made this branch when you committed the plan, run only `git switch lab/map-page`.
+**Expect:** `Switched to a new branch 'lab/map-list-page'`.
 
 ## 2. The Python (three small edits and one function)
 
@@ -39,7 +39,7 @@ Paste this directly above the line `def _item(`:
 
 ```python
 def age_text(seconds: int | None) -> str:
-    """How long ago, in words short enough for a phone: "42 s ago", "5 min ago", "3 h ago"."""
+    """How long ago, in short words: "42 s ago", "5 min ago", "3 h ago"."""
     if seconds is None:
         return ____
     if seconds < 60:
@@ -263,7 +263,7 @@ def overview() -> dict:
 PAGE_DIR = Path(__file__).parent / "map_page"
 PAGE_FILES = {"/": "index.html", "/map.css": "map.css", "/map.js": "map.js"}
 PAGE_HEADERS = {
-    "Cache-Control": "no-cache",  # after a release, the phone must not keep the old page
+    "Cache-Control": "no-cache",  # after a release, the browser must not keep the old page
     "Content-Security-Policy": "default-src 'self'",  # run only our own files, no inline scripts
 }
 
@@ -329,7 +329,7 @@ Make a new folder `lab-api/app/map_page/` with three files. HTML is the structur
 
 body {
   margin: 0 auto;
-  max-width: 640px;
+  max-width: 1200px;
   padding: 20px 16px 40px;
   background: var(--bg);
   color: var(--text);
@@ -373,6 +373,13 @@ li .detail { max-width: 55%; text-align: right; }
 /* The page itself lost contact: everything below the header is old. */
 body.stale section, body.stale details { opacity: 0.5; }
 body.stale #updated { color: var(--warn); }
+
+/* Computer: use the width. Lists become two or three columns. */
+@media (min-width: 800px) {
+  body { padding: 32px 32px 48px; }
+  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
+  li { margin: 0; }
+}
 ```
 
 <!-- file: lab-api/app/map_page/map.js -->
@@ -480,14 +487,14 @@ async function refresh() {
 refresh();
 setInterval(refresh, REFRESH_MS);
 setInterval(showAge, 1000);
-// A phone pauses timers in the background, so refresh at once when the page is opened again.
+// Browsers slow timers down in background tabs, so refresh at once when the page is opened again.
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 ```
 
 Two ideas worth knowing here:
 
 - **`textContent`, never `innerHTML`.** A Kuma monitor named `<b>x</b>` shows up as those characters and is never run as code. A test checks this.
-- **The page is honest about itself.** Part 1 says when a source is silent. `showAge` does the same for the page when your phone loses the lab.
+- **The page is honest about itself.** Part 1 says when a source is silent. `showAge` does the same for the page when your browser loses the lab.
 
 ### The tests
 
@@ -618,8 +625,8 @@ git add k8s/pulse/digest.yaml
 git add k8s/triage/cronjob.yaml
 git add k8s/ops/ops-api.yaml
 git status --short
-git commit -m "Live map part 2: phone page (lab-api 0.1.7)"
-git push -u origin lab/map-page
+git commit -m "Live map part 2: list page (lab-api 0.1.7)"
+git push -u origin lab/map-list-page
 ```
 
 - **Predict:** on the pull request, `test` passes and `image` is skipped.
@@ -640,15 +647,15 @@ kubectl -n map get ingress
 
 ## 7. Open it
 
-With Tailscale on, open `https://map.tail1e129f.ts.net` on your PC, then on your phone. The first load can be slow while the certificate is issued.
+With Tailscale on, open `https://map.tail1e129f.ts.net` in your browser. The first load can be slow while the certificate is issued.
 
 **Predict:**
 
 - "Everything is up", then "Updated N s ago" counting up and resetting about every 30 seconds.
-- Three nodes with a temperature and disk use. Apps, Jobs and Kuma checks open when you tap them.
+- Three nodes with a temperature and disk use. Apps, Jobs and Kuma checks open when you click them.
 - Three data sources, all answering.
 
-On the phone, use the browser's "Add to Home Screen" so it opens like an app.
+It also fits a phone, if you ever want it there.
 
 ## 8. Break it on purpose
 
@@ -671,7 +678,7 @@ kubectl get pods -A -o wide --field-selector spec.nodeName=pi-node3
 kubectl drain pi-node3 --ignore-daemonsets --delete-emptydir-data --timeout=180s
 ```
 
-**Predict, before you look at the phone:** which apps from that list will move to another node, and which can't?
+**Predict, before you look at the page:** which apps from that list will move to another node, and which can't?
 
 - `pi-node3` turns to `cordoned` within a minute, and it is not counted as a problem.
 - An app whose volume is on node3 shows `0 of 1 ready` and **is** a problem. Its data can't move, so its pod waits for the node.
@@ -720,7 +727,7 @@ That goes through a pull request like the rest, or on the same branch if you hav
 
 ## Done when
 
-- The page loads on your phone over Tailscale.
+- The page loads in your browser over Tailscale.
 - A drained node shows up within a minute.
 - With the API stopped, the page says it lost contact and never shows old data as current.
 

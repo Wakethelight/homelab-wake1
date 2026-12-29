@@ -23,6 +23,7 @@
 - Grafana is tailnet-only (no lab.internal record). Break-glass is `kubectl -n monitoring port-forward svc/grafana 3000:80`. Exporter-gone alerts use `absent()`, not `up == 0`.
 - Log file naming (decided 2026-12-10): my weekly logs are `docs/learning/learning-week-NN.md`. Claude gives pre-filled skeletons and the Friday 3 to 5 lines under that name. `LEARNING.md` is only the cross-week index, benchmarks and cheat sheet.
 - Anything meant for copy and paste is delivered as a real .md file, not as chat text.
+- Computer first (2026-12-29): I am usually at my main PC, so design pages for a computer screen. Working on a phone is a nice extra, not a requirement. Don't keep asking me to check SSH; it works.
 - PC terminal and scripts (updated 2026-12-23): PowerShell is my main terminal, so PC commands are written for it (5.1 compatible). Scripts run from a PC get a PowerShell and a bash version where it makes sense, so other machines and friends can follow along. Each one names its twin in the header, and both change together. Anything that runs on the Pis is bash only. On my PC, `bash` in PowerShell is aliased to Git Bash in my profile.
   
 ## Main build order (revised 2026-12-22, details in ROADMAP.md)
@@ -87,7 +88,7 @@
 - 2026-12-23: ops console live, lab-api 0.1.5. Closes OVERFLOW.md A2, A3 and J1.
 - 2026-12-27: Week 5 checked against the repo. Sessions 1 to 6 are done and every "Done when" box is ticked. Session 7 (paper, network security) left no trace in the log, but that section scored 91% on the practice assessment, so it is not repeated.
 - 2026-12-27: Week 6 plan written (docs/week-06.md). Nothing in it is built yet.
-- 2026-12-27: live map part 1 (OVERFLOW.md J8) is live, lab-api 0.1.6. I wrote `cronjob_state` and the map-reader rules myself. Part 2 (J9, the phone page) is planned in docs/live-map/build-2-phone-page.md, not built.
+- 2026-12-27: live map part 1 (OVERFLOW.md J8) is live, lab-api 0.1.6. I wrote `cronjob_state` and the map-reader rules myself. Part 2 (J9, the list page) is planned in docs/live-map/build-2-phone-page.md, not built.
 - Next: docs/week-06.md Session 1 (Helm on the second F5 controller), then Session 2 (ADR 0010 and the front door network).
 - Reserved numbers (updated 2026-12-27): ADR 0009 and lab-api 0.1.6 are the live map API. Live map part 2 uses lab-api 0.1.7 and no ADR. Week 6 uses ADR 0010 and lab-api 0.1.8. If part 2 is built after Week 6, give it 0.1.9.
 

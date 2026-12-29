@@ -397,7 +397,7 @@ The triage agent itself is in the main plan. These extend it.
   - **Done when:** One `curl` shows a sandbox fault as a symptom, and with Prometheus stopped the endpoint still answers and marks those values "unknown".
 - [ ] **J9. Live map, part 2: list page** · M · free · ready to start
   - **TL;DR:** Guide: `docs/live-map/build-2-phone-page.md`. Serve one plain HTML page from the same app: problems first, then every item grouped by area. Publish it with a Tailscale Ingress and link it from Homepage. Keep it read-only, because there is no login. J1 already shows nodes and three services; this one covers the whole lab.
-  - **Done when:** It loads on your phone over Tailscale and a drained node shows up within a minute.
+  - **Done when:** It loads in your browser over Tailscale and a drained node shows up within a minute.
 - [ ] **J10. Live map, part 3: the isometric map** · L · free · after J9
   - **TL;DR:** Draw the same data as SVG blocks on four areas: home, Azure core, Azure ephemeral, outside. Place blocks automatically in a grid. Read planned items and connection lines from `map.yaml`, and draw planned items as grey outlines.
   - **Done when:** A new Deployment appears without editing the page, and Week 6 to 8 items show as outlines.
