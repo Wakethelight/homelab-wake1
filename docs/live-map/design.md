@@ -2,7 +2,7 @@
 
 One page that shows the whole lab: the Pi cluster, Azure core, Azure ephemeral and the outside services. It updates itself when something is deployed or destroyed. The build steps are J8 to J12 in [OVERFLOW.md](../../OVERFLOW.md). Nothing in the roadmap waits on this.
 
-- Status: part 1 (J8) live since 2026-12-27. Progress is in [README.md](README.md)
+- Status: parts 1 and 2 (J8, J9) live since 2026-12-29. Progress is in [README.md](README.md)
 - Date: 2026-12-23
 
 ## What it is, and what it is not

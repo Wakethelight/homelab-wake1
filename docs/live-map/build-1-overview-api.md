@@ -51,7 +51,8 @@ git switch -c lab/map-api
 
 **`lab-api/app/overview_core.py`** holds the rules. It has no network code, so the tests are fast.
 
-<!-- file: lab-api/app/overview_core.py -->
+File: `lab-api/app/overview_core.py`
+
 ```python
 """Pure logic for the live map: turn facts from each source into one overview.
 
@@ -202,7 +203,8 @@ Hints:
 
 **`lab-api/app/overview.py`** collects the facts and serves them.
 
-<!-- file: lab-api/app/overview.py -->
+File: `lab-api/app/overview.py`
+
 ```python
 """Live map API: one read-only JSON view of the whole lab (k8s/map).
 
@@ -364,7 +366,8 @@ Read `Source` closely. It is the most useful idea here: remember the last good a
 
 **`lab-api/tests/test_overview.py`**
 
-<!-- file: lab-api/tests/test_overview.py -->
+File: `lab-api/tests/test_overview.py`
+
 ```python
 """Rules and failure behavior of the live map API. No cluster needed."""
 
@@ -520,7 +523,8 @@ cd ..
 
 **`k8s/map/map-rbac.yaml`**
 
-<!-- file: k8s/map/map-rbac.yaml -->
+File: `k8s/map/map-rbac.yaml`
+
 ```yaml
 apiVersion: v1
 kind: Namespace
@@ -562,7 +566,8 @@ The APIVERSION column shows `group/version`. When it shows only `v1`, the group 
 
 **`k8s/map/map-api.yaml`**
 
-<!-- file: k8s/map/map-api.yaml -->
+File: `k8s/map/map-api.yaml`
+
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -630,7 +635,8 @@ spec:
 
 **`k8s/map/kustomization.yaml`**
 
-<!-- file: k8s/map/kustomization.yaml -->
+File: `k8s/map/kustomization.yaml`
+
 ```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -641,7 +647,8 @@ resources:
 
 **`k8s/map/apply.sh`**
 
-<!-- file: k8s/map/apply.sh -->
+File: `k8s/map/apply.sh`
+
 ```bash
 #!/usr/bin/env bash
 # Idempotent: safe to run as often as you like. No secrets needed.
