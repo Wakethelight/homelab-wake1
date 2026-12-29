@@ -1,6 +1,6 @@
 # Live map, part 2: the list page (OVERFLOW J9)
 
-One page at `https://map.tail1e129f.ts.net` that shows what part 1 collects: problems first, then nodes, apps, jobs, Kuma checks and data sources. It refreshes every 30 seconds and says so when it loses contact.
+One page at `https://maps.tail1e129f.ts.net` that shows what part 1 collects: problems first, then nodes, apps, jobs, Kuma checks and data sources. It refreshes every 30 seconds and says so when it loses contact.
 
 - **Time:** about two 1-hour sessions. Session 1 is steps 1 to 5 (code, merged). Session 2 is steps 6 to 9 (cluster and browser).
 - **Cost:** free.
