@@ -38,7 +38,7 @@
         description: Ops console
     - Live Map:
         icon: mdi-map
-        href: https://map.tail1e129f.ts.net
+        href: https://maps.tail1e129f.ts.net
         description: The whole lab on one page
         siteMonitor: http://map-api.map.svc:8080/healthz
         widget:

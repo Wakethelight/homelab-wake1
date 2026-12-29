@@ -5,7 +5,7 @@ One page at `https://map.tail1e129f.ts.net` that shows what part 1 collects: pro
 - **Time:** about two 1-hour sessions. Session 1 is steps 1 to 5 (code, merged). Session 2 is steps 6 to 9 (cluster and browser).
 - **Cost:** free.
 - **You write two pieces:** one Python function (step 2) and one Ingress (step 4). Both are fill-in-the-blank, with answers at the bottom.
-- **Tested before you got it:** all 68 tests with your pinned packages, and the page at computer and phone size when healthy, with three problems, and after losing contact. **Not tested:** your real cluster.
+- **Tested before you got it:** all 69 tests with your pinned packages, and the page at computer and phone size when healthy, with three problems, and after losing contact. **Not tested:** your real cluster.
 
 ## Design
 
@@ -99,7 +99,8 @@ Replace it with:
 
 It gains the page route at the bottom and three imports.
 
-<!-- file: lab-api/app/overview.py -->
+File: `lab-api/app/overview.py`
+
 ```python
 """Live map API: one read-only JSON view of the whole lab (k8s/map).
 
@@ -261,7 +262,7 @@ def overview() -> dict:
 
 # The page: plain files next to this one, in map_page/. Only these three paths are served.
 PAGE_DIR = Path(__file__).parent / "map_page"
-PAGE_FILES = {"/": "index.html", "/map.css": "map.css", "/map.js": "map.js"}
+PAGE_FILES = {"/": "map_page.html", "/map_page.css": "map_page.css", "/map_page.js": "map_page.js"}
 PAGE_HEADERS = {
     "Cache-Control": "no-cache",  # after a release, the browser must not keep the old page
     "Content-Security-Policy": "default-src 'self'",  # run only our own files, no inline scripts
@@ -269,8 +270,8 @@ PAGE_HEADERS = {
 
 
 @app.get("/")
-@app.get("/map.css")
-@app.get("/map.js")
+@app.get("/map_page.css")
+@app.get("/map_page.js")
 def page(request: Request) -> FileResponse:
     return FileResponse(PAGE_DIR / PAGE_FILES[request.url.path], headers=PAGE_HEADERS)
 ```
@@ -279,7 +280,8 @@ def page(request: Request) -> FileResponse:
 
 Make a new folder `lab-api/app/map_page/` with three files. HTML is the structure, CSS is the look, JavaScript fills in the data.
 
-<!-- file: lab-api/app/map_page/index.html -->
+File: `lab-api/app/map_page/map_page.html`
+
 ```html
 <!doctype html>
 <html lang="en">
@@ -288,8 +290,8 @@ Make a new folder `lab-api/app/map_page/` with three files. HTML is the structur
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#13122b">
   <title>Wake Lab</title>
-  <link rel="stylesheet" href="/map.css">
-  <script src="/map.js" defer></script>
+  <link rel="stylesheet" href="/map_page.css">
+  <script src="/map_page.js" defer></script>
 </head>
 <body>
   <header>
@@ -303,7 +305,7 @@ Make a new folder `lab-api/app/map_page/` with three files. HTML is the structur
     <ul id="problems"></ul>
   </section>
 
-  <!-- One block per group. map.js fills each list and its count, and never touches open/closed. -->
+  <!-- One block per group. map_page.js fills each list and its count, and never touches open/closed. -->
   <details open><summary>Nodes <span id="nodes-count"></span></summary><ul id="nodes"></ul></details>
   <details><summary>Apps <span id="apps-count"></span></summary><ul id="apps"></ul></details>
   <details><summary>Jobs <span id="jobs-count"></span></summary><ul id="jobs"></ul></details>
@@ -313,7 +315,8 @@ Make a new folder `lab-api/app/map_page/` with three files. HTML is the structur
 </html>
 ```
 
-<!-- file: lab-api/app/map_page/map.css -->
+File: `lab-api/app/map_page/map_page.css`
+
 ```css
 /* Midnight colors, from docs/live-map/design.md */
 :root {
@@ -382,7 +385,8 @@ body.stale #updated { color: var(--warn); }
 }
 ```
 
-<!-- file: lab-api/app/map_page/map.js -->
+File: `lab-api/app/map_page/map_page.js`
+
 ```javascript
 "use strict";
 // Draws /api/v1/overview as a list. Read-only: it only ever sends GET.
@@ -498,10 +502,12 @@ Two ideas worth knowing here:
 
 ### The tests
 
-<!-- file: lab-api/tests/test_map_page.py -->
+File: `lab-api/tests/test_map_page.py`
+
 ```python
 """The page files and the "last seen" text. No cluster and no browser needed."""
 
+import re
 import unittest
 from types import SimpleNamespace
 
@@ -539,8 +545,13 @@ class Page(unittest.TestCase):
             self.assertTrue((overview.PAGE_DIR / name).is_file(), name)
             self.assertEqual(self.get(path).headers["cache-control"], "no-cache")
 
+    def test_html_only_links_to_files_we_serve(self):
+        html = (overview.PAGE_DIR / overview.PAGE_FILES["/"]).read_text(encoding="utf-8")
+        for link in re.findall(r'(?:href|src)="([^"]+)"', html):
+            self.assertIn(link, overview.PAGE_FILES)
+
     def test_page_only_reads_and_never_builds_html_from_data(self):
-        script = (overview.PAGE_DIR / "map.js").read_text(encoding="utf-8")
+        script = (overview.PAGE_DIR / "map_page.js").read_text(encoding="utf-8")
         for word in ("innerHTML", "insertAdjacentHTML", "POST"):
             self.assertNotIn(word, script)
 
@@ -577,7 +588,8 @@ spec:
 
 ### `k8s/map/kustomization.yaml`: replace the whole file
 
-<!-- file: k8s/map/kustomization.yaml -->
+File: `k8s/map/kustomization.yaml`
+
 ```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -612,9 +624,9 @@ Commit:
 git add lab-api/app/overview_core.py
 git add lab-api/app/overview.py
 git add lab-api/app/main.py
-git add lab-api/app/map_page/index.html
-git add lab-api/app/map_page/map.css
-git add lab-api/app/map_page/map.js
+git add lab-api/app/map_page/map_page.html
+git add lab-api/app/map_page/map_page.css
+git add lab-api/app/map_page/map_page.js
 git add lab-api/tests/test_map_page.py
 git add .github/workflows/lab-api.yml
 git add k8s/map/ingress-ts.yaml

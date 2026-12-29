@@ -3,6 +3,8 @@
 ## Shipped
 - private Key Vault (my own module), Foundry model deployment, AKS policy baseline, and an NSG that finally applies to private endpoints.
 - Ops console: a phone page that shows the three nodes and restarts Homepage, Kuma and the sandbox app (lab-api 0.1.5).
+- Live map part 1 (J8, lab-api 0.1.6): one read-only API for nodes, apps, jobs, temperatures and Kuma checks. I wrote `cronjob_state` in Python and the `map-reader` RBAC rules myself.
+- Live map part 2 (J9, lab-api 0.1.8): a page that lists all of it, with problems first. I built most of it on my own.
 
 ## Build day: what I built
 - 
@@ -11,6 +13,7 @@
 - the plan called for D4as_v5, but that family's quota was 0 in East US. I moved to D4as_v6
 - The PR failed with "Repository access blocked" before any of my code ran. The cause was a typo in the action name (`actiions/checkout`), so GitHub looked for a different account.
 - The Homepage status check for the ops app could not work, because the NetworkPolicy blocks every pod outside the `tailscale` namespace. I removed the check and kept the link.
+- Live map 0.1.7 shipped with broken CSS and JS links. I found it by comparing the file names in the HTML with the files the app serves. Same kind of fault as the sandbox: a name in one place that did not match another.
 
 ## Learned
 - quota and SKU availability are separate checks. `NotAvailableForSubscription` with `type: Zone` blocks only the listed zones, while `type: Location` blocks the region.
@@ -19,6 +22,12 @@
 - A Role only works inside its own namespace, so each namespace needs its own Role and RoleBinding. The `subjects` line says who gets access, the `namespace` says where.
 - Permission to patch a Deployment is more than "restart". It can also change the image or mount any Secret in that namespace.
 - An identity header is only as trustworthy as the network path to the app. Without the NetworkPolicy, any pod could pretend to be me.
+- A Python function is a chain of rules: facts come in through the parentheses, the first matching `if` returns, and the last `return` catches everything else.
+- To know if a job worked, compare its last success with its last start. A success from yesterday says nothing about today's run.
+- All pods Ready does not mean the app answers. Three of my eight sandbox faults leave every pod Ready, so the API also asks the app itself.
+- When a source goes silent, say "unknown" and show the last value with its age. I tested it by stopping Prometheus, and by stopping the API with the page open.
+- All 68 tests passed with the page broken, because none of them looked at the links. After a bug, add the test that would have caught it.
+- A fix inside an image needs a new version. The nodes use `IfNotPresent`, so they keep the copy they already have for a tag.
 
 ## My diagnosis vs the agent's
 

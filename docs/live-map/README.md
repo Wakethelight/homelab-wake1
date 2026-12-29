@@ -17,8 +17,8 @@ Kept elsewhere on purpose: code in `lab-api/`, manifests in `k8s/map/`, decision
 | Part | Item | Status | Guide |
 |---|---|---|---|
 | 1. Overview API | J8 | Live since 2026-12-27 | [build-1-overview-api.md](build-1-overview-api.md) |
-| 2. List page | J9 | Planned | [build-2-phone-page.md](build-2-phone-page.md) |
-| 3. Isometric map | J10 | Not started | |
+| 2. List page | J9 | Live since 2026-12-29 | [build-2-phone-page.md](build-2-phone-page.md) |
+| 3. Isometric map | J10 | Next | |
 | 4. Azure discovery | J11 | Waits on I4 | |
 | 5. Alert replay | J12 | Waits on Week 8 | |
 
@@ -33,6 +33,9 @@ One line for each decision, release or improvement. Newest last.
 | 2026-12-27 | Sources checked: Prometheus has a temperature for all three nodes, and the three Kuma pages are published | Step 1 of part 1 |
 | 2026-12-27 | Part 1 live (lab-api 0.1.6, PR #54) | With Prometheus stopped it still answered and marked the readings unknown. A cordoned node showed as maintenance, and a sandbox fault showed only a symptom |
 | 2026-12-27 | Part 2 planned: plain HTML, CSS and JavaScript files | No build step, and the map in part 3 can reuse them |
+| 2026-12-29 | Planned for a computer screen first, two or three columns | I am usually at my main PC |
+| 2026-12-29 | 0.1.7 shipped with broken CSS and JS links. Fixed in 0.1.8 with simpler file names (`map_page.*`) and a test that checks the links | The guide hid the file names in comments, and no test looked at the links |
+| 2026-12-29 | Part 2 live (lab-api 0.1.8, PR #58) | A drained node showed up, and with the API stopped the page said it lost contact |
 
 ## Ideas for later
 

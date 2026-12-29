@@ -52,7 +52,8 @@ kubectl -n ops delete secret ops-api-token --ignore-not-found
 
 The `subjects` line never changes. It says who gets the access, and that is always `ops-api` in `ops`.
 
-<!-- file: k8s/ops/ops-rbac.yaml -->
+File: `k8s/ops/ops-rbac.yaml`
+
 ```yaml
 apiVersion: v1
 kind: Namespace
@@ -155,7 +156,8 @@ subjects:
 
 New file `lab-api/app/ops.py`:
 
-<!-- file: lab-api/app/ops.py -->
+File: `lab-api/app/ops.py`
+
 ```python
 """Lab ops console: a status board plus a short allowlist of actions, for the phone.
 
@@ -293,7 +295,8 @@ def index(user: Caller) -> str:
 
 New file `lab-api/app/ops.html`, in the same folder. `ops.py` reads it when the app starts:
 
-<!-- file: lab-api/app/ops.html -->
+File: `lab-api/app/ops.html`
+
 ```html
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -354,7 +357,8 @@ refresh(); setInterval(refresh, 5000);
 
 New file `lab-api/tests/test_apps.py`. It imports `app.main` and `app.ops`, which is what A3 asks for:
 
-<!-- file: lab-api/tests/test_apps.py -->
+File: `lab-api/tests/test_apps.py`
+
 ```python
 """Imports the real web apps, so a typo in main.py or ops.py fails the pull request.
 
@@ -455,7 +459,8 @@ git grep -n "0\.1\.4" -- "*.yaml" "*.yml" "*.py"
 
 New file `k8s/ops/ops-api.yaml`:
 
-<!-- file: k8s/ops/ops-api.yaml -->
+File: `k8s/ops/ops-api.yaml`
+
 ```yaml
 apiVersion: apps/v1
 kind: Deployment
@@ -523,7 +528,8 @@ spec:
 
 New file `k8s/ops/netpol.yaml`:
 
-<!-- file: k8s/ops/netpol.yaml -->
+File: `k8s/ops/netpol.yaml`
+
 ```yaml
 # The app trusts the Tailscale identity header, and any pod could fake that header.
 # So only pods in the tailscale namespace may connect.
@@ -547,7 +553,8 @@ spec:
 
 New file `k8s/ops/ingress-ts.yaml`:
 
-<!-- file: k8s/ops/ingress-ts.yaml -->
+File: `k8s/ops/ingress-ts.yaml`
+
 ```yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -568,7 +575,8 @@ spec:
 
 New file `k8s/ops/kustomization.yaml`:
 
-<!-- file: k8s/ops/kustomization.yaml -->
+File: `k8s/ops/kustomization.yaml`
+
 ```yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -581,7 +589,8 @@ resources:
 
 New file `k8s/ops/apply.sh`:
 
-<!-- file: k8s/ops/apply.sh -->
+File: `k8s/ops/apply.sh`
+
 ```bash
 #!/usr/bin/env bash
 # Idempotent. Needs the namespaces it writes Roles into.
@@ -597,7 +606,8 @@ kubectl -n ops get secret ops-allowed-users >/dev/null 2>&1 \
 
 New file `k8s/ops/set-allowed-users.sh`. The login is an email address and the repo is public, so it stays out of git:
 
-<!-- file: k8s/ops/set-allowed-users.sh -->
+File: `k8s/ops/set-allowed-users.sh`
+
 ```bash
 #!/usr/bin/env bash
 # Sets who may use the ops console. Replaces the whole list.
