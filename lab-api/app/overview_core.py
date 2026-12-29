@@ -67,11 +67,11 @@ def cronjob_state(
 def age_text(seconds: int | None) -> str:
     """How long ago something happened, in a human-readable way."""
     if seconds is None:
-        return "unknown"
+        return "Unknown"
     if seconds < 60:
-        return f"{seconds} s ago"
+        return f"{seconds} sec ago"
     if seconds < 3600:
-        return f"{seconds // 60} m ago"
+        return f"{seconds // 60} min ago"
     if seconds < 86400:
         return f"{seconds // 3600} h ago"
     return f"{seconds // 86400} d ago"
