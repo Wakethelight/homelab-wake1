@@ -9,10 +9,12 @@ import os
 import threading
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse
 
 from app import overview_core
 
@@ -152,3 +154,19 @@ def healthz() -> dict:
 @app.get("/api/v1/overview")
 def overview() -> dict:
     return overview_core.build(CLUSTER.read(), METRICS.read(), MONITORS.read(), datetime.now(UTC))
+
+
+# The page: plain files next to this one, in map_page/. Only these three paths are served.
+PAGE_DIR = Path(__file__).parent / "map_page"
+PAGE_FILES = {"/": "map_page_html.html", "/map_page_css.css": "map_page_css.css", "/map_page_js.js": "map_page_js.js"}
+PAGE_HEADERS = {
+    "Cache-Control": "no-cache",  # after a release, the browser must not keep the old page
+    "Content-Security-Policy": "default-src 'self'",  # run only our own files, no inline scripts
+}
+
+
+@app.get("/")
+@app.get("/map_page_css.css")
+@app.get("/map_page_js.js")
+def page(request: Request) -> FileResponse:
+    return FileResponse(PAGE_DIR / PAGE_FILES[request.url.path], headers=PAGE_HEADERS)

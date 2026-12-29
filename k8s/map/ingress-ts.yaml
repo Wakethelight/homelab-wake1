@@ -1,0 +1,15 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: map-ts
+  namespace: map          # 1. where does map-api live?
+spec:
+  ingressClassName: tailscale   # 2. look in k8s/ops/ingress-ts.yaml
+  defaultBackend:
+    service:
+      name: map-api           # 3. the Service at the bottom of k8s/map/map-api.yaml
+      port:
+        number: 8080
+  tls:
+    - hosts:
+        - maps             # 4. the first word of the address you want

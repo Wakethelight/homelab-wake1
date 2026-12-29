@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#13122b">
+  <title>Wake Lab</title>
+  <link rel="stylesheet" href="/map.css">
+  <script src="/map.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Wake Lab</h1>
+    <p id="headline" role="status">Loading</p>
+    <p id="updated"></p>
+  </header>
+
+  <section id="problems-box" hidden>
+    <h2>Problems</h2>
+    <ul id="problems"></ul>
+  </section>
+
+  <!-- One block per group. map.js fills each list and its count, and never touches open/closed. -->
+  <details open><summary>Nodes <span id="nodes-count"></span></summary><ul id="nodes"></ul></details>
+  <details><summary>Apps <span id="apps-count"></span></summary><ul id="apps"></ul></details>
+  <details><summary>Jobs <span id="jobs-count"></span></summary><ul id="jobs"></ul></details>
+  <details><summary>Kuma checks <span id="checks-count"></span></summary><ul id="checks"></ul></details>
+  <details open><summary>Data sources <span id="sources-count"></span></summary><ul id="sources"></ul></details>
+</body>
+</html>

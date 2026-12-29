@@ -64,7 +64,17 @@ def cronjob_state(
         return "up", "running now"
     return "warn", "last run did not succeed"
 
-
+def age_text(seconds: int | None) -> str:
+    """How long ago something happened, in a human-readable way."""
+    if seconds is None:
+        return "Unknown"
+    if seconds < 60:
+        return f"{seconds} sec ago"
+    if seconds < 3600:
+        return f"{seconds // 60} min ago"
+    if seconds < 86400:
+        return f"{seconds // 3600} h ago"
+    return f"{seconds // 86400} d ago"
 
 def _item(kind: str, name: str, namespace: str | None, state: tuple[str, str], **extra) -> dict:
     parts = [kind, namespace, name] if namespace else [kind, name]
@@ -100,7 +110,8 @@ def build(cluster: dict, metrics: dict, monitors: dict, now: datetime) -> dict:
 
     for c in facts["cronjobs"]:
         state = cronjob_state(c["suspended"], c["running"], c["last_schedule"], c["last_success"], now)
-        items.append(_item("cronjob", c["name"], c["namespace"], state, last_success=c["last_success"]))
+        age = None if c["last_success"] is None else int((now - c["last_success"]).total_seconds())
+        items.append(_item("cronjob", c["name"], c["namespace"], state, last_success=c["last_success"], last_success_ago=age_text(age)))
 
     checks = [{"id": f"monitor/{m['id']}", "name": m["name"], "state": KUMA_STATES.get(m["status"], "unknown")}
               for m in monitors["value"] or []]
@@ -132,7 +143,7 @@ def build(cluster: dict, metrics: dict, monitors: dict, now: datetime) -> dict:
         "status": status,
         "generated_at": now,
         "problems": problems,
-        "sources": {k: {"ok": s["ok"], "age_seconds": s["age_seconds"]} for k, s in sources.items()},
+        "sources": {k: {"ok": s["ok"], "age_seconds": s["age_seconds"], "last_seen": age_text(s["age_seconds"])} for k, s in sources.items()},
         "items": items,
         "monitors": checks,
     }

@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - map-rbac.yaml
   - map-api.yaml
+  - ingress-ts.yaml

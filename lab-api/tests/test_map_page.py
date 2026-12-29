@@ -1,0 +1,47 @@
+"""The page files and the "last seen" text. No cluster and no browser needed."""
+
+import unittest
+from types import SimpleNamespace
+
+from app import overview
+from app.overview_core import age_text
+
+
+class AgeText(unittest.TestCase):
+    def test_never(self):
+        self.assertEqual(age_text(None), "Unknown")
+
+    def test_seconds(self):
+        self.assertEqual(age_text(0), "0 sec ago")
+        self.assertEqual(age_text(59), "59 sec ago")
+
+    def test_minutes(self):
+        self.assertEqual(age_text(60), "1 min ago")
+        self.assertEqual(age_text(3599), "59 min ago")
+
+    def test_hours(self):
+        self.assertEqual(age_text(3600), "1 h ago")
+        self.assertEqual(age_text(86399), "23 h ago")
+
+    def test_days(self):
+        self.assertEqual(age_text(86400), "1 d ago")
+        self.assertEqual(age_text(700000), "8 d ago")
+
+
+class Page(unittest.TestCase):
+    def get(self, path):
+        return overview.page(SimpleNamespace(url=SimpleNamespace(path=path)))
+
+    def test_every_page_file_is_in_the_image(self):
+        for path, name in overview.PAGE_FILES.items():
+            self.assertTrue((overview.PAGE_DIR / name).is_file(), name)
+            self.assertEqual(self.get(path).headers["cache-control"], "no-cache")
+
+    def test_page_only_reads_and_never_builds_html_from_data(self):
+        script = (overview.PAGE_DIR / "map_page_js.js").read_text(encoding="utf-8")
+        for word in ("innerHTML", "insertAdjacentHTML", "POST"):
+            self.assertNotIn(word, script)
+
+
+if __name__ == "__main__":
+    unittest.main()
