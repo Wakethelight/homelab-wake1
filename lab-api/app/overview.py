@@ -158,7 +158,7 @@ def overview() -> dict:
 
 # The page: plain files next to this one, in map_page/. Only these three paths are served.
 PAGE_DIR = Path(__file__).parent / "map_page"
-PAGE_FILES = {"/": "index.html", "/map.css": "map.css", "/map.js": "map.js"}
+PAGE_FILES = {"/": "map_page_html.html", "/map_page_css.css": "map_page_css.css", "/map_page_js.js": "map_page_js.js"}
 PAGE_HEADERS = {
     "Cache-Control": "no-cache",  # after a release, the browser must not keep the old page
     "Content-Security-Policy": "default-src 'self'",  # run only our own files, no inline scripts
@@ -166,7 +166,7 @@ PAGE_HEADERS = {
 
 
 @app.get("/")
-@app.get("/map.css")
-@app.get("/map.js")
+@app.get("/map_page_css.css")
+@app.get("/map_page_js.js")
 def page(request: Request) -> FileResponse:
     return FileResponse(PAGE_DIR / PAGE_FILES[request.url.path], headers=PAGE_HEADERS)

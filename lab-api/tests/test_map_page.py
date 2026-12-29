@@ -38,7 +38,7 @@ class Page(unittest.TestCase):
             self.assertEqual(self.get(path).headers["cache-control"], "no-cache")
 
     def test_page_only_reads_and_never_builds_html_from_data(self):
-        script = (overview.PAGE_DIR / "map.js").read_text(encoding="utf-8")
+        script = (overview.PAGE_DIR / "map_page_js.js").read_text(encoding="utf-8")
         for word in ("innerHTML", "insertAdjacentHTML", "POST"):
             self.assertNotIn(word, script)
 
