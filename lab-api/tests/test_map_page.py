@@ -1,5 +1,6 @@
 """The page files and the "last seen" text. No cluster and no browser needed."""
 
+import re
 import unittest
 from types import SimpleNamespace
 
@@ -37,8 +38,13 @@ class Page(unittest.TestCase):
             self.assertTrue((overview.PAGE_DIR / name).is_file(), name)
             self.assertEqual(self.get(path).headers["cache-control"], "no-cache")
 
+    def test_html_only_links_to_files_we_serve(self):
+        html = (overview.PAGE_DIR / overview.PAGE_FILES["/"]).read_text(encoding="utf-8")
+        for link in re.findall(r'(?:href|src)="([^"]+)"', html):
+            self.assertIn(link, overview.PAGE_FILES)
+
     def test_page_only_reads_and_never_builds_html_from_data(self):
-        script = (overview.PAGE_DIR / "map_page_js.js").read_text(encoding="utf-8")
+        script = (overview.PAGE_DIR / "map_page.js").read_text(encoding="utf-8")
         for word in ("innerHTML", "insertAdjacentHTML", "POST"):
             self.assertNotIn(word, script)
 
