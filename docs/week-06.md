@@ -39,7 +39,7 @@ New this week. Every code block is one of three kinds:
 | TFLint Azure rules | 0.33.0 | **Your `.tflint.hcl` files are wrong, see 3.1** |
 | Checkov | 3.4.18 | Installed with pip, so there is no third-party action to trust |
 | F5 chart | 2.9.1 | Same as Week 5 |
-| lab-api | 0.1.8 now, 0.1.9 in Session 5 | 0.1.6 to 0.1.8 were the live map (J8 and J9) |
+| lab-api | 0.1.9 before you start, 0.1.10 in Session 3, 0.1.11 in Session 5 | Do [lab-api-version-build.md](lab-api-version-build.md) first (H6). Each release below changes one version line |
 
 Expected cost: under $3 if you destroy after Session 4.
 
@@ -504,7 +504,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: web
-          image: ghcr.io/wakethelight/lab-api:0.1.8
+          image: ghcr.io/wakethelight/lab-api:0.1.10
           ports:
             - { name: http, containerPort: 8080 }
           readinessProbe:
@@ -540,7 +540,19 @@ Your image is built only for the Pi's arm64. The AKS node is amd64. In `.github/
           platforms: linux/arm64,linux/amd64
 ```
 
-The merge rebuilds the current version, `0.1.8`, for both. The Pis keep the copy they already have.
+A published version is never rebuilt, so a build for two platforms needs a new number. This is your first one-line release. In `k8s/lab-api-image/kustomization.yaml`:
+
+```yaml
+    newTag: "0.1.10"
+```
+
+`web.yaml` is not part of the Pi's release, so it types its own tag and stays on it. Tell the check: in `scripts/check_lab_api_version.py`, add this line to `PINNED`:
+
+```python
+    "k8s/aks-frontdoor/web.yaml": "0.1.10",
+```
+
+The app code is the same as 0.1.9, so you don't have to deploy this to the Pis. Until you do, a plain `apply.sh` for `pulse`, `ops`, `map` or `triage` stops and tells you the version would change. That is correct. Session 6 takes them straight to 0.1.11.
 
 ## 3.5 Push, and read what it says
 
@@ -551,14 +563,14 @@ git switch -c lab/week-06-pipeline
 git add terraform/envs/guardrails/.tflint.hcl terraform/envs/lab-core/.tflint.hcl terraform/envs/lab-ephemeral/.tflint.hcl
 git add .github/workflows/terraform.yml .github/workflows/lab-api.yml
 git add terraform/envs/lab-ephemeral/appgw.tf terraform/envs/lab-ephemeral/data.tf terraform/envs/lab-ephemeral/variables.tf terraform/envs/lab-ephemeral/outputs.tf
-git add k8s/aks-frontdoor/web.yaml
-git commit -m "Lint and scan Terraform, add the Application Gateway"
+git add k8s/aks-frontdoor/web.yaml k8s/lab-api-image/kustomization.yaml scripts/check_lab_api_version.py
+git commit -m "Lint and scan Terraform, add the Application Gateway (lab-api 0.1.10)"
 git push -u origin lab/week-06-pipeline
 gh pr create --fill
 gh pr checks --watch
 ```
 
-- **Predict:** `lint` is red, and `plan` never starts. TFLint finds one leftover in each environment. They are real, and nothing uses them:
+- **Predict:** `versions` and `test` are green. `lint` is red, and `plan` never starts. TFLint finds one leftover in each environment. They are real, and nothing uses them:
 
 | File | Remove |
 |---|---|
@@ -1860,7 +1872,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: hook
-          image: ghcr.io/wakethelight/lab-api:0.1.9
+          image: ghcr.io/wakethelight/lab-api   # version: k8s/lab-api-image
           imagePullPolicy: IfNotPresent
           command: ["uvicorn", "app.hook:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
           ports:
@@ -1945,6 +1957,8 @@ resources:
   - rbac.yaml
   - cronjob.yaml
   - hook.yaml
+components:
+  - ../lab-api-image
 ```
 
 In `k8s/triage/cronjob.yaml`, two changes:
@@ -2136,15 +2150,25 @@ In `k8s/sandbox/scenarios.sh`, three small changes, so a fault can be chosen by 
 
 3. Near the end, `run)    cmd_run ;;` becomes `run)    cmd_run "${2:-}" ;;`
 
-**Version bump:** `0.1.8` becomes `0.1.9` in these seven places. `hook.yaml` has it already, so from now on the list is eight. `web.yaml` stays where it is.
+**Version bump, one line.** In `k8s/lab-api-image/kustomization.yaml`:
 
-- `.github/workflows/lab-api.yml` (`VERSION`)
-- `lab-api/app/main.py`
-- `k8s/pulse/lab-api.yaml`
-- `k8s/pulse/digest.yaml`
-- `k8s/triage/cronjob.yaml`
-- `k8s/ops/ops-api.yaml`
-- `k8s/map/map-api.yaml`
+```yaml
+    newTag: "0.1.11"
+```
+
+`hook.yaml` has no tag, because it follows that line like the other lab-api apps. `attack.yaml` stays on 0.1.2 on purpose, so tell the check. In `scripts/check_lab_api_version.py`, add this line to `PINNED`:
+
+```python
+    "k8s/triage/attack.yaml": "0.1.2",
+```
+
+Then, from the repo root:
+
+```powershell
+python scripts\check_lab_api_version.py origin/main
+```
+
+- **Expect:** `OK, everything that follows lab-api is on 0.1.11`.
 
 ## 5.7 Ship it
 
@@ -2154,18 +2178,18 @@ From the repo root:
 git switch main
 git pull
 git switch -c lab/week-06-agent
-git add lab-api/app/triage_core.py lab-api/app/triage.py lab-api/app/hook.py lab-api/app/main.py
-git add lab-api/tests/test_alert.py lab-api/tests/test_tools.py .github/workflows/lab-api.yml
-git add k8s/pulse/lab-api.yaml k8s/pulse/digest.yaml k8s/ops/ops-api.yaml k8s/map/map-api.yaml k8s/sandbox/scenarios.sh
+git add lab-api/app/triage_core.py lab-api/app/triage.py lab-api/app/hook.py
+git add lab-api/tests/test_alert.py lab-api/tests/test_tools.py
+git add k8s/lab-api-image/kustomization.yaml scripts/check_lab_api_version.py k8s/sandbox/scenarios.sh
 git add k8s/triage/hook.yaml k8s/triage/kustomization.yaml k8s/triage/cronjob.yaml k8s/triage/attack.yaml
 git add --chmod=+x k8s/triage/create-hook-token.sh k8s/triage/run.sh k8s/triage/score.sh
-git commit -m "Triage agent v1: chosen checks and an alert hook (lab-api 0.1.9)"
+git commit -m "Triage agent v1: chosen checks and an alert hook (lab-api 0.1.11)"
 git push -u origin lab/week-06-agent
 gh pr create --fill
 gh pr checks --watch
 ```
 
-- **Predict:** 61 tests, all green (more if the live map is in). If `read_alert` is wrong, the PR is red, and that is your pipeline protecting the cluster from you.
+- **Predict:** `versions` and `test` are green. If `read_alert` is wrong, the PR is red, and that is your pipeline protecting the cluster from you.
 
 Merge, then wait for the image (`gh run watch`).
 
@@ -2179,10 +2203,8 @@ On node2:
 
 ```bash
 git pull
-bash k8s/pulse/apply.sh
-bash k8s/ops/apply.sh
+for app in pulse ops map triage; do bash k8s/$app/apply.sh --release || break; done
 bash k8s/sandbox/apply.sh
-bash k8s/triage/apply.sh
 bash k8s/triage/create-hook-token.sh
 kubectl -n triage rollout status deploy/triage-hook
 SA=system:serviceaccount:triage:triage-agent
@@ -2190,7 +2212,7 @@ kubectl auth can-i create jobs -n triage --as=$SA
 bash k8s/triage/run.sh print
 ```
 
-- **Predict:** `no` for creating Jobs, then a few `check N:` lines, a usage line and `"status": "healthy"`.
+- **Predict:** four times `releasing ... -> ...0.1.11`, `no` for creating Jobs, then a few `check N:` lines, a usage line and `"status": "healthy"`.
 - **Look at which checks it chose** on a healthy system. Did it look past the pods?
 
 ## 6.2 Connect the two alert senders
@@ -2392,6 +2414,8 @@ git push
 | Checkov is red on a check you did not touch | A new finding, or the resource moved to another file, so the baseline no longer matches | Fix it, skip it with a reason, or update that baseline entry |
 | 502 right after the app is up | The probe has not passed yet | Wait 30 seconds, then run `health` |
 | 403 on a normal request | The WAF matched something | Compare the URL with the one that works, one part at a time |
+| `versions` is red | A version was typed by hand, a file is missing from `PINNED`, or `lab-api/` changed without a new version | Read the `FAIL` line in its log |
+| `apply.sh` says STOPPED | Git has another lab-api version than the cluster | Add `--release` if you mean it |
 | `EXTERNAL-IP` stays `<pending>` | The address is taken, or the cluster identity can't use the subnet | `aks --command "kubectl -n web describe svc web"` |
 | Kuma's Test says 401 | The token differs | Run `create-hook-token.sh` again, then update both senders |
 | Kuma's Test times out | The NetworkPolicy, or the hook is not running | `kubectl -n triage get pods,networkpolicy` |
