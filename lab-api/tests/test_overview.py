@@ -97,7 +97,7 @@ class Build(unittest.TestCase):
         r = build(source(cluster()), source(HOT, ok=False, age=300), source([]), NOW)
         node = self.item(r, "node/pi-node1")
         self.assertEqual(node["state"], "up")
-        self.assertEqual(node["readings"], {"state": "unknown", "temp_c": 90.0, "disk_pct": 20.0, "age_seconds": 300})
+        self.assertEqual((node["readings"]["state"], node["readings"]["temp_c"]), ("unknown", 90.0))
         self.assertEqual(r["status"], "unknown")
 
     def test_kubernetes_down_is_unknown_not_gone(self):

@@ -4,4 +4,4 @@ apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 images:
   - name: ghcr.io/wakethelight/lab-api
-    newTag: "0.1.10"
+    newTag: "0.1.11"

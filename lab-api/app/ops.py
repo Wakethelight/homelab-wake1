@@ -14,18 +14,14 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
+from app.ops_services import SERVICES
+
 TIMEOUT_SECONDS = 10
 
 #"read the ops.html that sits next to this Python file"
 PAGE = (Path(__file__).parent / "ops.html").read_text(encoding="utf-8")
 
-# The allowlist: name in the URL -> (namespace, deployment). Adding a line here does nothing
-# until k8s/ops/ops-rbac.yaml grants the same deployment. Both have to agree.
-SERVICES = {
-    "homepage": ("homepage", "homepage"),
-    "kuma": ("kuma", "uptime-kuma"),
-    "sandbox-web": ("sandbox", "web"),
-}
+
 
 app = FastAPI(title="Lab ops", docs_url=None, redoc_url=None, openapi_url=None)
 

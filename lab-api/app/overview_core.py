@@ -16,6 +16,8 @@ KUMA_STATES = {0: "down", 1: "up", 2: "warn", 3: "maintenance"}
 
 AREAS = ("home", "core", "ephemeral", "outside")
 AZURE_AREAS = ("core", "ephemeral")
+# Replica counts and pod places would give a sandbox drill answer away.
+HIDDEN_NAMESPACES = {"sandbox"}
 PLAN_KINDS = {"home": "device", "core": "azure", "ephemeral": "azure", "outside": "outside"}
 
 
@@ -80,6 +82,28 @@ def age_text(seconds: int | None) -> str:
     if seconds < 86400:
         return f"{seconds // 3600} h ago"
     return f"{seconds // 86400} d ago"
+
+def app_name(replicaset: str) -> str:
+    """A Deployment named web makes ReplicaSets named web-7d9f8c6b5. Give back web."""
+    return replicaset.rsplit("-", 1)[0]
+
+
+def where_it_runs(pods: list[dict]) -> dict:
+    """Pods grouped by app: {("kuma", "uptime-kuma"): {"nodes": ["pi-node2"], "pods": 1, ...}}."""
+    apps = {}
+    for p in pods:
+        key = (p["namespace"], app_name(p["replicaset"]))
+        app = apps.setdefault(key, {"nodes": [], "pods": 0, "memory_mb": 0, "restarts": 0, "keeps_data": False})
+        app["pods"] += 1
+        app["memory_mb"] += p["memory_mb"]
+        app["restarts"] += p["restarts"]
+        if p["keeps_data"]:
+            app["keeps_data"] = True
+        if p["node"] not in app["nodes"]:
+            app["nodes"].append(p["node"])
+            app["nodes"].sort()
+    return apps
+
 
 def plan_state(built: bool, week: int | None, area: str) -> tuple[str, str]:
     """For things in map.yaml that no source checks. Never claims up or off."""
@@ -147,13 +171,15 @@ def _item(kind: str, name: str, namespace: str | None, state: tuple[str, str], *
             "area": "home", "state": state[0], "detail": state[1], **extra}
 
 
-def build(cluster: dict, metrics: dict, monitors: dict, now: datetime, plan: dict | None = None) -> dict:
+def build(cluster: dict, metrics: dict, monitors: dict, now: datetime,
+          plan: dict | None = None, pods: dict | None = None, ops: dict | None = None) -> dict:
     """Each argument is one source: {"ok": bool, "age_seconds": int | None, "value": ...}.
 
     When a source stops answering, ok is False and value is the last good answer (or None).
     """
     facts = cluster["value"] or {"nodes": [], "deployments": [], "cronjobs": []}
     readings = metrics["value"] or {}
+    places = where_it_runs(pods["value"] or []) if pods else {}
     items = []
 
     for n in facts["nodes"]:
@@ -164,6 +190,7 @@ def build(cluster: dict, metrics: dict, monitors: dict, now: datetime, plan: dic
         state = node_state(n["ready"], n["cordoned"], temp if fresh else None, disk if fresh else None)
         items.append(_item("node", n["name"], None, state, readings={
             "state": "ok" if fresh else "unknown", "temp_c": temp, "disk_pct": disk,
+            "cpu_pct": r.get("cpu_pct"), "mem_pct": r.get("mem_pct"), "temp_24h": r.get("temp_24h", []),
             "age_seconds": metrics["age_seconds"]}))
 
     for d in facts["deployments"]:
@@ -171,7 +198,10 @@ def build(cluster: dict, metrics: dict, monitors: dict, now: datetime, plan: dic
             state = deployment_state(d["want"], d["ready"], d["settled"])
         else:
             state = probed_state(d["answers"], d["settled"])
-        items.append(_item("deployment", d["name"], d["namespace"], state))
+        key = (d["namespace"], d["name"])
+        items.append(_item("deployment", d["name"], d["namespace"], state,
+                           runs=None if d["namespace"] in HIDDEN_NAMESPACES else places.get(key),
+                           ops=(ops or {}).get(key)))
 
     for c in facts["cronjobs"]:
         state = cronjob_state(c["suspended"], c["running"], c["last_schedule"], c["last_success"], now)
@@ -194,6 +224,8 @@ def build(cluster: dict, metrics: dict, monitors: dict, now: datetime, plan: dic
     everything = items + checks
     problems = [i["id"] for s in ("down", "warn") for i in everything if i["state"] == s]
     sources = {"kubernetes": cluster, "prometheus": metrics, "kuma": monitors}
+    if pods is not None:
+        sources["pod places"] = pods
 
     # Added last: these are drawn, but never counted as problems. The order of map.yaml is kept.
     wanted = {"items": [], "lines": []}

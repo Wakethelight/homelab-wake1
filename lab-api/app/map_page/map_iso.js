@@ -1,34 +1,22 @@
 "use strict";
-// Draws the same data as the list, as blocks on four areas. map_page.js calls drawMap(data).
-// Three steps: give every item a cell, turn cells into pixels, draw from back to front.
+// The map. Every node is a platform with its own apps on it. Everything else is a small tile.
+// Three steps: work out the platforms, turn cells into pixels, draw from back to front.
 
-const UNIT = 40;       // pixels for one step along the ground
-const CELL = 2.3;      // steps from one block to the next
-const HEADROOM = 90;   // free pixels above an area, for tall blocks and their names
-const NAME_LIFT = 30;  // how far a name floats above its block
-const GAP = 1.6;       // steps between home and the outside services
+const UNIT = 26;                      // pixels for one step along the ground
+const WIDTH = 1080;                   // of the whole drawing, for up to three nodes
+const NODE = { w: 8.2, d: 5.6 };      // a platform keeps this size. Its blocks shrink instead
+const TILE = { w: 3.2, d: 3.2 };
+const MANY = 6;                       // above this, names only show on hover, on click, or in trouble
 const SVG = "http://www.w3.org/2000/svg";
 
-// Columns are fixed and rows grow, so a new block never changes the width of an area.
-const MAP_AREAS = {
-  home: { title: "Home lab", note: "K3s on Raspberry Pi, and pi-gw", columns: 6 },
-  outside: { title: "Outside services", note: "Reached over the internet", columns: 5 },
-  core: { title: "Azure core", note: "Always on, from lab-core", columns: 3 },
-  ephemeral: { title: "Azure ephemeral", note: "Destroyed every night, from lab-ephemeral", columns: 4 },
+const TILES = {
+  home: { title: "Home network" },
+  sandbox: { title: "Sandbox" },
+  core: { title: "Azure core" },
+  ephemeral: { title: "Azure ephemeral" },
+  outside: { title: "Outside services" },
+  nowhere: { title: "Not on a node" },  // only there when an app has no pod, or its place is unknown
 };
-const HOME_ORDER = ["node", "device", "deployment", "cronjob"];
-
-// Each shape is a list of boxes: [x, y, width, depth, bottom, height]. x and y count from the middle.
-const SHAPES = {
-  rack: [[0, 0, 1.2, 1.2, 0, 16], [0, 0, 1.2, 1.2, 18, 16], [0, 0, 1.2, 1.2, 36, 16]],
-  box: [[0, 0, 1.2, 1.2, 0, 26]],
-  tile: [[0, 0, 1.2, 1.2, 0, 12]],
-  router: [[0, 0, 1.5, 1.0, 0, 12], [-0.5, -0.3, 0.1, 0.1, 12, 18], [0.5, -0.3, 0.1, 0.1, 12, 18]],
-  stack: [[0, 0, 1.3, 1.3, 0, 7], [0, 0, 1.2, 1.2, 10, 7], [0, 0, 1.1, 1.1, 20, 7]],
-  cubes: [[-0.35, -0.35, 0.55, 0.55, 0, 22], [0.35, -0.35, 0.55, 0.55, 0, 22], [-0.35, 0.35, 0.55, 0.55, 0, 22], [0.35, 0.35, 0.55, 0.55, 0, 22]],
-  pair: [[-0.42, 0, 0.6, 1.3, 0, 12], [0.42, 0, 0.6, 1.3, 0, 12]],
-};
-const KIND_SHAPE = { node: "rack", cronjob: "tile" };
 
 let mapData = null;
 let selectedId = null;
@@ -40,11 +28,6 @@ function svgPart(name, attributes, text) {
   return part;
 }
 
-// Item number index (0, 1, 2 ...) gets the next free cell: left to right, then the next row.
-function cellOf(index, columns) {
-  return { column: index % columns, row: Math.floor(index / columns) };
-}
-
 // The isometric trick: x runs down to the right, y down to the left, z straight up.
 function toScreen(origin, x, y, z = 0) {
   return [origin.x + (x - y) * UNIT, origin.y + ((x + y) * UNIT) / 2 - z];
@@ -53,179 +36,187 @@ function toScreen(origin, x, y, z = 0) {
 const pathOf = (points) => `M${points.map((p) => p.map((n) => n.toFixed(1)).join(" ")).join("L")}Z`;
 
 // Three faces are enough: the other three point away from you.
-function drawBox(parent, origin, x, y, width, depth, bottom, height) {
+function drawBox(parent, origin, x, y, width, depth, bottom, height, extra = "") {
   const at = (px, py, z) => toScreen(origin, px, py, z);
   const [x2, y2, top] = [x + width, y + depth, bottom + height];
   parent.append(
-    svgPart("path", { class: "face-left", d: pathOf([at(x, y2, bottom), at(x2, y2, bottom), at(x2, y2, top), at(x, y2, top)]) }),
-    svgPart("path", { class: "face-right", d: pathOf([at(x2, y, bottom), at(x2, y2, bottom), at(x2, y2, top), at(x2, y, top)]) }),
-    svgPart("path", { class: "face-top", d: pathOf([at(x, y, top), at(x2, y, top), at(x2, y2, top), at(x, y2, top)]) }),
+    svgPart("path", { class: `face-left ${extra}`, d: pathOf([at(x, y2, bottom), at(x2, y2, bottom), at(x2, y2, top), at(x, y2, top)]) }),
+    svgPart("path", { class: `face-right ${extra}`, d: pathOf([at(x2, y, bottom), at(x2, y2, bottom), at(x2, y2, top), at(x2, y, top)]) }),
+    svgPart("path", { class: `face-top ${extra}`, d: pathOf([at(x, y, top), at(x2, y, top), at(x2, y2, top), at(x, y2, top)]) }),
   );
 }
 
-// Every area makes room for the blocks it has today, then gets a place on the page.
-function layOut(items) {
-  const slabs = {};
-  for (const [name, area] of Object.entries(MAP_AREAS)) {
-    const own = items.filter((i) => i.area === name);
-    if (name === "home") own.sort((a, b) => HOME_ORDER.indexOf(a.kind) - HOME_ORDER.indexOf(b.kind));
-    const rows = Math.max(1, Math.ceil(own.length / area.columns));
-    slabs[name] = { ...area, name, items: own, w: area.columns * CELL + 0.4, d: rows * CELL + 0.4 };
-  }
-  const { home, outside, core, ephemeral } = slabs;
-  const sizeOf = (slab) => (slab.w + slab.d) * UNIT; // width on screen. The height is half of it
+// How many columns and rows for this many blocks, on ground that is wide or square.
+function gridFor(count, shape) {
+  const columns = Math.max(shape === NODE ? 3 : 1, Math.ceil(Math.sqrt(count * (shape.w / shape.d))));
+  return { columns, rows: Math.max(shape === NODE ? 2 : 1, Math.ceil(count / columns)) };
+}
 
-  // Left: home, with the outside services lying in front of it.
-  const deep = home.d + GAP + outside.d;
-  home.origin = { x: deep * UNIT, y: HEADROOM };
-  const [ox, oy] = toScreen(home.origin, 0, home.d + GAP);
-  outside.origin = { x: ox, y: oy };
-  const leftWidth = home.origin.x + Math.max(home.w, outside.w - home.d - GAP) * UNIT;
+// The middle of every cell, back to front, and how big a block may be.
+function cells(count, shape) {
+  const { columns, rows } = gridFor(count, shape);
+  const [w, d] = [(shape.w - 0.4) / columns, (shape.d - 0.4) / rows];
+  const spots = Array.from({ length: count }, (_, i) => ({
+    x: 0.2 + ((i % columns) + 0.5) * w, y: 0.2 + (Math.floor(i / columns) + 0.5) * d,
+  }));
+  return { spots, size: Math.min(1.25, Math.min(w, d) * 0.6) };
+}
 
-  // Right: Azure core above Azure ephemeral.
-  core.origin = { x: leftWidth + 30 + core.d * UNIT, y: HEADROOM };
-  const below = HEADROOM + sizeOf(core) / 2 + HEADROOM;
-  ephemeral.origin = { x: leftWidth + 30 + ephemeral.d * UNIT, y: below };
+function tileNote(name, items) {
+  const count = {};
+  for (const i of items) count[i.state] = (count[i.state] || 0) + 1;
+  if (name === "sandbox") return items[0].detail;
+  return Object.entries(count).map(([state, n]) => `${n} ${WORDS[state] || state}`).join(", ");
+}
 
-  const places = {}; // item id -> the middle of its block, on the ground
-  for (const slab of Object.values(slabs)) {
-    slab.left = slab.origin.x - slab.d * UNIT;
-    slab.foot = slab.origin.y + sizeOf(slab) / 2;
-    slab.items.forEach((item, index) => {
-      const cell = cellOf(index, slab.columns);
-      const [x, y] = [0.2 + (cell.column + 0.5) * CELL, 0.2 + (cell.row + 0.5) * CELL];
-      places[item.id] = { item, origin: slab.origin, x, y };
-    });
-  }
-  return {
-    slabs, places,
-    width: leftWidth + 30 + Math.max(sizeOf(core), sizeOf(ephemeral)),
-    height: Math.max(...Object.values(slabs).map((slab) => slab.foot)) + 24,
+function layOut(data) {
+  const nodes = data.items.filter((i) => i.kind === "node");
+  const apps = data.items.filter((i) => i.kind === "deployment");
+  const byTile = {
+    home: data.items.filter((i) => i.kind === "device"),
+    sandbox: apps.filter((i) => i.namespace === "sandbox"),
+    core: data.items.filter((i) => i.area === "core"),
+    ephemeral: data.items.filter((i) => i.area === "ephemeral"),
+    outside: data.items.filter((i) => i.area === "outside"),
+    nowhere: apps.filter((i) => i.namespace !== "sandbox" && !i.runs?.nodes.some((n) => nodes.some((m) => m.name === n))),
   };
+
+  const step = 360;
+  const platforms = nodes.map((node, n) => ({
+    id: node.id, title: node.name, node, shape: NODE, items: apps.filter((i) => i.runs?.nodes.includes(node.name)),
+    origin: { x: 4 + n * step + NODE.d * UNIT, y: 64 }, left: 4 + n * step,
+  }));
+  const shown = Object.entries(byTile).filter(([, items]) => items.length > 0);
+  const width = Math.max(WIDTH, nodes.length * step, shown.length * 200);
+  const gap = width / Math.max(5, shown.length);
+  const tiles = shown.map(([name, items], n) => ({
+    id: `tile/${name}`, name, title: TILES[name].title, note: tileNote(name, items), shape: TILE, items,
+    origin: { x: 4 + n * gap + TILE.d * UNIT, y: 322 }, left: 4 + n * gap,
+  }));
+  return { platforms, tiles, width };
 }
 
-function shapeOf(item) {
-  return SHAPES[item.shape] || SHAPES[KIND_SHAPE[item.kind]] || SHAPES.box;
-}
-
-function heightOf(item) {
-  return Math.max(...shapeOf(item).map((box) => box[4] + box[5]));
-}
-
-// The second line under a name. Healthy things stay quiet, everything else says why.
-function shortNote(item) {
-  if (item.state === "unknown") return "unknown";
-  if (item.state !== "up") return item.detail;
-  const r = item.readings;
-  return r && r.state === "ok" && r.temp_c !== null ? `${Math.round(r.temp_c)} °C` : "";
-}
-
-const shorten = (name) => (name.length > 20 ? `${name.slice(0, 19)}…` : name);
-
-function drawSlab(svg, slab) {
-  const group = svgPart("g", { class: `slab ${slab.name}` });
-  drawBox(group, slab.origin, 0, 0, slab.w, slab.d, -10, 10);
-  // The corner to the lower left of an area is empty. For home it is not, so its title goes on top.
-  const y = slab.name === "home" ? 30 : slab.foot - 14;
-  const x = slab.name === "home" ? 0 : slab.left;
-  group.append(
-    svgPart("text", { class: "slab-title", x, y }, slab.title),
-    svgPart("text", { class: "slab-note", x, y: y + 20 }, slab.note),
-  );
-  svg.append(group);
-}
-
-function drawBlock(svg, place) {
-  const { item, origin, x, y } = place;
+// A thing you can click or reach with Tab.
+function clickable(id, label, className) {
   const group = svgPart("g", {
-    class: `block ${item.area} ${item.state}${item.id === selectedId ? " selected" : ""}`,
-    "data-id": item.id, role: "button", tabindex: "0", "aria-pressed": item.id === selectedId, "aria-label": `${item.name}, ${item.detail}`,
+    class: `${className}${id === selectedId ? " selected" : ""}`, "data-id": id,
+    role: "button", tabindex: "0", "aria-pressed": id === selectedId, "aria-label": label,
   });
-  group.append(svgPart("title", {}, `${item.name}: ${item.detail}`));
-  group.append(svgPart("path", { class: "pad", d: pathOf([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy]) => toScreen(origin, x + dx, y + dy))) }));
-  for (const [dx, dy, w, d, bottom, height] of shapeOf(item)) {
-    drawBox(group, origin, x + dx - w / 2, y + dy - d / 2, w, d, bottom, height);
-  }
-  group.addEventListener("click", () => selectBlock(item.id));
+  group.append(svgPart("title", {}, label));
+  group.addEventListener("click", () => select(id));
   group.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
-    selectBlock(item.id);
+    select(id);
   });
+  return group;
+}
+
+function drawGround(svg, slab, note, className) {
+  const group = clickable(slab.id, `${slab.title}, ${note}`, `slab ${className}`);
+  drawBox(group, slab.origin, 0, 0, slab.shape.w, slab.shape.d, -9, 9);
+  const foot = slab.origin.y + ((slab.shape.w + slab.shape.d) * UNIT) / 2;
+  const y = slab.node ? foot - 18 : foot + 30;
+  group.append(
+    svgPart("text", { class: "title", x: slab.left, y }, slab.title),
+    svgPart("text", { class: "note", x: slab.left, y: y + 19 }, note),
+  );
   svg.append(group);
 }
 
-// Names go on last, so no block can cover them.
-function drawName(svg, place) {
-  const { item, origin, x, y } = place;
-  const note = shortNote(item);
-  const [cx, cy] = toScreen(origin, x, y, heightOf(item) + NAME_LIFT);
-  const group = svgPart("g", { class: `name-tag ${item.state}` });
-  group.append(svgPart("text", { x: cx, y: note ? cy - 15 : cy }, shorten(item.name)));
-  if (note) group.append(svgPart("text", { class: "note", x: cx, y: cy }, note));
-  svg.append(group);
+const shorten = (name) => (name.length > 19 ? `${name.slice(0, 18)}…` : name);
+
+// Blocks with a name you can click. Returns the names, to draw later on top of everything.
+function drawApps(svg, platform, tops) {
+  const { spots, size } = cells(platform.items.length, NODE);
+  const many = platform.items.length > MANY;
+  const blocks = platform.items.map((item, n) => ({ item, ...spots[n] })).sort((a, b) => a.x + a.y - (b.x + b.y));
+  return blocks.map(({ item, x, y }) => {
+    const group = clickable(item.id, `${item.name}, ${item.detail}`, `block home ${item.state}`);
+    const base = item.runs.keeps_data ? 6 : 0;
+    if (base) drawBox(group, platform.origin, x - size / 2, y - size / 2, size, size, 0, base, "keeps");
+    drawBox(group, platform.origin, x - size / 2, y - size / 2, size, size, base, 20 - base);
+    svg.append(group);
+
+    const [cx, cy] = toScreen(platform.origin, x, y, 20);
+    if (!tops[item.id]) tops[item.id] = [cx, cy];
+    const quiet = many && item.state === "up" && item.id !== selectedId;
+    const name = svgPart("text", { class: `name ${item.state}${quiet ? " quiet" : ""}${item.id === selectedId ? " selected" : ""}`, x: cx, y: cy - size * 13 - 9 }, shorten(item.name));
+    group.addEventListener("mouseenter", () => name.classList.add("hover"));
+    group.addEventListener("mouseleave", () => name.classList.remove("hover"));
+    return name;
+  });
 }
 
-function selectBlock(id) {
-  selectedId = id === selectedId ? null : id;
-  drawMap(mapData);
+function drawTileBlocks(svg, tile) {
+  const { spots, size } = cells(tile.items.length, TILE);
+  const height = tile.items.length === 1 ? 20 : 12;
+  const area = tile.name === "sandbox" || tile.name === "nowhere" ? "home" : tile.name;
+  tile.items.map((item, n) => ({ item, ...spots[n] })).sort((a, b) => a.x + a.y - (b.x + b.y)).forEach(({ item, x, y }) => {
+    const group = svgPart("g", { class: `block ${area} ${item.state}` });
+    drawBox(group, tile.origin, x - size / 2, y - size / 2, size, size, 0, height);
+    svg.append(group);
+  });
 }
 
-function showSelected(data) {
-  const item = data.items.find((i) => i.id === selectedId);
-  const box = $("selected");
-  const title = document.createElement("h2");
-  const text = document.createElement("p");
-  if (!item) {
-    text.textContent = "Click a block to see more.";
-    box.className = "nothing";
-    box.replaceChildren(text);
-    return;
+// Only the lines of the thing you clicked. Down through the gap between the rows, or over the top.
+function drawLines(svg, data, tops) {
+  if (!selectedId) return;
+  const inTile = (id) => mapTiles.find((t) => t.name === id || t.items.some((i) => i.id === id))?.id;
+  const endOf = (id) => (tops[id] ? id : inTile(id));
+  for (const line of data.lines.filter((l) => l.state !== "missing")) {
+    const [from, to] = [endOf(line.from), endOf(line.to)];
+    if (!from || !to || from === to || (from !== selectedId && to !== selectedId)) continue;
+    const [[x1, y1], [x2, y2]] = [tops[from], tops[to]];
+    const turn = Math.sign(x2 - x1) * Math.min(14, Math.abs(x2 - x1) / 2);
+    const lane = 284; // the empty space between the platforms and the tiles
+    const high = Math.min(y1, y2) - 75;
+    const path = y1 > lane || y2 > lane
+      ? `M${x1} ${y1}V${lane + (y1 > lane ? 14 : -14)}Q${x1} ${lane} ${x1 + turn} ${lane}H${x2 - turn}Q${x2} ${lane} ${x2} ${lane + (y2 > lane ? 14 : -14)}V${y2}`
+      : `M${x1} ${y1}C${x1} ${high} ${x2} ${high} ${x2} ${y2}`;
+    svg.append(
+      svgPart("path", { class: "line-halo", d: path }),
+      svgPart("path", { class: `line ${line.state}`, d: path }),
+      svgPart("circle", { class: "line-end", cx: x2, cy: y2, r: 5 }),
+    );
   }
-  const nameOf = (id) => (MAP_AREAS[id] ? MAP_AREAS[id].title : (data.items.find((i) => i.id === id) || { name: id }).name);
-  const facts = [item.detail];
-  if (item.namespace) facts.push(`namespace ${item.namespace}`);
-  if (item.kind === "node") facts.push(nodeNote(item));
-  if (item.kind === "cronjob") facts.push(`last success ${item.last_success_ago}`);
-  for (const line of data.lines) {
-    if (line.from === item.id) facts.push(`${line.label} → ${nameOf(line.to)}`);
-    if (line.to === item.id) facts.push(`${line.label} ← ${nameOf(line.from)}`);
-  }
-  title.textContent = item.name;
-  text.textContent = facts.join("  ·  ");
-  box.className = item.state;
-  box.replaceChildren(title, text);
 }
+
+let mapTiles = [];
 
 function drawMap(data) {
   mapData = data;
-  const focused = document.activeElement && document.activeElement.getAttribute("data-id");
-  const map = layOut(data.items);
-  const svg = svgPart("svg", { viewBox: `-10 0 ${map.width + 20} ${map.height}`, role: "group", "aria-label": "Lab map" });
-  for (const slab of Object.values(map.slabs)) drawSlab(svg, slab);
-  // Back to front: a block further down the screen is nearer to you.
-  const places = Object.values(map.places).sort((a, b) => a.x + a.y - (b.x + b.y));
-  for (const place of places) drawBlock(svg, place);
-      drawLines(svg, data.lines, map);
-  for (const place of places) drawName(svg, place);
+  const focused = document.activeElement?.getAttribute("data-id");
+  const { platforms, tiles, width } = layOut(data);
+  mapTiles = tiles;
+  const svg = svgPart("svg", { viewBox: `0 0 ${width} 520`, role: "group", "aria-label": "Lab map" });
+  const tops = {}; // id -> where its lines start
+  const names = [];
+
+  for (const p of platforms) {
+    const r = p.node.readings;
+    const bad = p.items.filter((i) => i.state === "down" || i.state === "warn").length;
+    const parts = [p.node.state === "up" ? (r.temp_c === null ? "" : `${Math.round(r.temp_c)} °C`) : p.node.detail,
+      `${p.items.length} apps`, bad ? `${bad} in trouble` : ""];
+    drawGround(svg, p, parts.filter(Boolean).join(", "), `home ${p.node.state}`);
+    names.push(...drawApps(svg, p, tops));
+  }
+  for (const t of tiles) {
+    drawGround(svg, t, t.note, t.name === "sandbox" || t.name === "nowhere" ? "home" : t.name);
+    drawTileBlocks(svg, t);
+    tops[t.id] = toScreen(t.origin, TILE.w / 2, TILE.d / 2, 16);
+  }
+  drawLines(svg, data, tops);
+  svg.append(...names);
   $("map-scroll").replaceChildren(svg);
-  showSelected(data);
-  if (focused) {
-    const again = [...svg.querySelectorAll("[data-id]")].find((b) => b.getAttribute("data-id") === focused);
-    if (again) again.focus({ preventScroll: true });
-  }
+  drawInfo(data, tiles, selectedId);
+
+  const missing = data.lines.filter((l) => l.state === "missing").map((l) => `${l.from} → ${l.to}`);
+  $("map-missing").textContent = missing.length ? `Not drawn, because one end was not found: ${missing.join(", ")}` : "";
+  if (focused) [...svg.querySelectorAll("[data-id]")].find((b) => b.getAttribute("data-id") === focused)?.focus({ preventScroll: true });
 }
 
-// Map or list: the address decides, so both can be bookmarked. A narrow screen starts with the list.
-function showView() {
-  const wide = window.matchMedia("(min-width: 800px)").matches;
-  const view = location.hash === "#list" || location.hash === "#map" ? location.hash.slice(1) : wide ? "map" : "list";
-  for (const name of ["map", "list"]) {
-    $(`${name}-view`).hidden = view !== name;
-    $(`${name}-link`).setAttribute("aria-current", view === name ? "page" : "false");
-  }
-  document.body.classList.toggle("wide", view === "map");
+function select(id) {
+  selectedId = id === selectedId ? null : id;
+  drawMap(mapData);
 }
-
-window.addEventListener("hashchange", showView);
-document.addEventListener("DOMContentLoaded", showView);

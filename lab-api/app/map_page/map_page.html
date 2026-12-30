@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#13122b">
+  <meta name="theme-color" content="#101214">
   <title>Wake Lab</title>
   <link rel="stylesheet" href="/map_page.css">
   <link rel="stylesheet" href="/map_iso.css">
+  <script src="/map_bar.js" defer></script>
+  <script src="/map_info.js" defer></script>
   <script src="/map_iso.js" defer></script>
-  <script src="/map_lines.js" defer></script>
+  <script src="/map_nodes.js" defer></script>
   <script src="/map_page.js" defer></script>
 </head>
 <body>
@@ -16,29 +18,40 @@
     <h1>Wake Lab</h1>
     <p id="headline" role="status">Loading</p>
     <p id="updated"></p>
-    <nav aria-label="View"><a id="map-link" href="#map">Map</a><a id="list-link" href="#list">List</a></nav>
+    <nav aria-label="Pages">
+      <a id="map-link" href="#map">Map</a>
+      <a id="nodes-link" href="#nodes">Nodes</a>
+      <a id="list-link" href="#list">List</a>
+      <a id="ops-link" href="#" hidden>Ops &#8599;</a>
+      <button id="theme" type="button">Colors</button>
+    </nav>
   </header>
 
-  <section id="problems-box" hidden>
-    <h2>Problems</h2>
-    <ul id="problems"></ul>
-  </section>
+  <!-- map_bar.js fills the values. -->
+  <dl id="bar">
+    <div><dt>Nodes</dt><dd id="bar-nodes"></dd></div>
+    <div><dt>Apps</dt><dd id="bar-apps"></dd></div>
+    <div><dt>Jobs</dt><dd id="bar-jobs"></dd></div>
+    <div><dt>Kuma checks</dt><dd id="bar-checks"></dd></div>
+    <div><dt>Azure this month</dt><dd class="quiet">not connected yet</dd></div>
+    <div><dt>Azure session</dt><dd class="quiet">not connected yet</dd></div>
+    <div><dt>Nightly destroy</dt><dd id="bar-destroy"></dd></div>
+    <div><dt id="bar-day"></dt><dd id="bar-clock"></dd></div>
+  </dl>
 
-  <!-- map_iso.js and map_lines.js draw in here. -->
-  <section id="map-view" aria-label="Map" hidden>
+  <!-- map_iso.js draws the map, map_info.js fills the info box. -->
+  <main id="map-view" hidden>
+    <aside id="info" aria-live="polite"></aside>
     <div id="map-scroll"></div>
-    <p id="map-missing"></p>
-    <div id="legend">
-      <span class="key key-up">up</span><span class="key key-warn">warning</span><span class="key key-down">down</span>
-      <span class="key key-maintenance">maintenance</span><span class="key key-not-connected">not connected yet</span>
-      <span class="key key-planned">planned</span><span class="key key-off">off</span>
-      <span>Lines show how things are wired, not live traffic.</span>
-    </div>
-    <div id="selected" aria-live="polite"><p>Click a block to see more.</p></div>
-  </section>
+    <p id="map-notes"><span class="key">Its data is stored on that node</span> <span id="map-missing"></span></p>
+  </main>
+
+  <!-- map_nodes.js draws one card per node. -->
+  <main id="nodes-view" hidden></main>
 
   <!-- One block per group. map_page.js fills each list and its count, and never touches open/closed. -->
-  <div id="list-view">
+  <main id="list-view">
+    <section id="problems-box" hidden><h2>Problems</h2><ul id="problems"></ul></section>
     <details open><summary>Nodes <span id="nodes-count"></span></summary><ul id="nodes"></ul></details>
     <details><summary>Apps <span id="apps-count"></span></summary><ul id="apps"></ul></details>
     <details><summary>Jobs <span id="jobs-count"></span></summary><ul id="jobs"></ul></details>
@@ -48,6 +61,6 @@
     <details><summary>Azure ephemeral <span id="ephemeral-count"></span></summary><ul id="ephemeral"></ul></details>
     <details><summary>Outside services <span id="outside-count"></span></summary><ul id="outside"></ul></details>
     <details open><summary>Data sources <span id="sources-count"></span></summary><ul id="sources"></ul></details>
-  </div>
+  </main>
 </body>
 </html>

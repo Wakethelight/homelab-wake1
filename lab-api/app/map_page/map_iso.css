@@ -1,84 +1,92 @@
-/* The map view. Colors are Midnight, from docs/live-map/design.md. */
-:root {
-  --ground: #181634;
-  --rule: #4d4987;
-  --quiet: #908cc0;
-  --line: #a9a4e0;
-}
-
-body.wide { max-width: 1680px; }
-[hidden] { display: none !important; }
-
-/* Title on the left, the Map and List switch on the right. */
-header { position: relative; }
-nav { position: absolute; top: 0; right: 0; display: flex; gap: 8px; }
-nav a { padding: 8px 18px; border: 1px solid var(--rule); border-radius: 8px; color: var(--text); text-decoration: none; }
-nav a[aria-current="page"] { background: var(--home); color: #1c1147; font-weight: 600; }
-
+/* The map, the info box and the Nodes page. Colors come from map_page.css. */
+#map-view { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px 32px; align-items: start; }
 #map-scroll { overflow-x: auto; }
-#map-scroll svg { display: block; width: 100%; min-width: 1100px; height: auto; }
-#map-missing { color: var(--warn); }
+#map-scroll svg { display: block; width: 100%; min-width: 860px; height: auto; }
+#map-notes { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+#map-missing { margin-left: 20px; color: var(--warn); }
+.key::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; background: var(--core); vertical-align: -1px; }
+@media (max-width: 900px) { #map-view { grid-template-columns: minmax(0, 1fr); } }
 
-/* Areas: top, left and right face */
-.slab.home { --top: #292452; --left: #1e1a3e; --title: #c9b7ff; }
-.slab.core { --top: #14394a; --left: #0f2a37; --title: #74e0f2; }
-.slab.ephemeral { --top: #1b2a57; --left: #152044; --title: #8db6ff; }
-.slab.outside { --top: #2f2743; --left: #231d33; --title: #eed3e4; }
-.slab { --right: var(--left); }
-.slab.ephemeral path { stroke: #3d6fd6; stroke-dasharray: 7 6; }
-
-/* Blocks. The state rules come later, so they win over the area color. */
-.block.home { --top: #c0aaff; --left: #8266d9; --right: #5d45ab; }
-.block.core { --top: #74e0f2; --left: #2b9fb8; --right: #1d7287; }
-.block.ephemeral { --top: #79a9ff; --left: #3d6fd6; --right: #2a4f9e; }
-.block.outside { --top: #eed3e4; --left: #ae8aa2; --right: #7f6176; }
-.block.warn { --top: #ffd76a; --left: #d0a02e; --right: #94701b; }
-.block.down { --top: #ff8f7a; --left: #d64d38; --right: #983225; }
+/* Which color each area uses */
+.home { --top: var(--home-top); --left: var(--home-left); --right: var(--home-right); --ink: var(--home); }
+.core { --top: var(--hollow); --left: var(--hollow); --right: var(--hollow); --ink: var(--core); }
+.ephemeral { --top: var(--hollow); --left: var(--hollow); --right: var(--hollow); --ink: var(--eph); }
+.outside { --top: var(--out); --left: var(--out-left); --right: var(--out-right); --ink: var(--out); }
+.slab.home { --top: var(--home-slab); --left: var(--home-side); --right: var(--home-side); }
+.slab.core { --top: var(--core-slab); --left: var(--core-side); --right: var(--core-side); }
+.slab.ephemeral { --top: var(--eph-slab); --left: var(--eph-side); --right: var(--eph-side); }
+.slab.outside { --top: var(--out-slab); --left: var(--out-side); --right: var(--out-side); }
 .face-top { fill: var(--top); }
 .face-left { fill: var(--left); }
 .face-right { fill: var(--right); }
+.block .face-top.keeps { fill: var(--core); }
+.block .face-left.keeps { fill: var(--core-left); }
+.block .face-right.keeps { fill: var(--core-right); }
 
-.block { cursor: pointer; outline: none; }
-.block .pad { fill: var(--ground); stroke: var(--rule); }
-.block:hover .pad, .block:focus-visible .pad, .block.selected .pad { fill: #444079; stroke: #fff; stroke-width: 2; }
-.block.maintenance path:not(.pad) { stroke: var(--maintenance); stroke-width: 2.5; }
-.block.unknown path:not(.pad) { opacity: 0.4; }
-.block.off path:not(.pad), .block.planned path:not(.pad) { fill: #1a1838; stroke: var(--quiet); stroke-dasharray: 4 4; }
-/* Built, but nothing asks Azure yet: the area color as an outline, so it reads as neither up nor off. */
-.block.not-connected path:not(.pad) { fill: #16294a; stroke: var(--top); stroke-width: 1.5; }
+/* States. They come after the area colors, so they win. */
+.block.warn { --top: var(--warn); --left: var(--warn-left); --right: var(--warn-right); }
+.block.down { --top: var(--down); --left: var(--down-left); --right: var(--down-right); }
+.block.maintenance path, .slab.maintenance path { stroke: var(--maintenance); stroke-width: 2; }
+.block.unknown path { opacity: 0.4; }
+.block.off path, .block.planned path { fill: var(--empty); stroke: var(--muted); stroke-dasharray: 4 4; }
+.block.not-connected path { stroke: var(--ink); stroke-width: 1.4; }
+.slab.down { --ink: var(--down); }
+.slab.warn { --ink: var(--warn); }
+.slab.ephemeral path { stroke: var(--eph); stroke-width: 0.8; stroke-dasharray: 7 6; }
+
+/* Things to click */
+.block[role], .slab { cursor: pointer; outline: none; }
+.block[role]:hover path, .block:focus-visible path, .slab:hover .face-top, .slab:focus-visible .face-top { stroke: #fff; stroke-width: 1.5; stroke-dasharray: none; }
+.slab.selected .title { fill: var(--accent); }
 
 /* Text gets an outline in the background color, so it stays readable on top of anything. */
-#map-scroll text { fill: var(--text); font-size: 14px; font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
-.name-tag { pointer-events: none; text-anchor: middle; }
-#map-scroll .note { fill: var(--muted); font-size: 12.5px; font-weight: 400; }
-#map-scroll .name-tag.down .note { fill: var(--down); }
-#map-scroll .name-tag.warn .note { fill: var(--warn); }
-#map-scroll .name-tag.maintenance .note { fill: var(--maintenance); }
-#map-scroll .slab-title { fill: var(--title); font-size: 19px; stroke: none; }
-#map-scroll .slab-note { fill: var(--muted); font-weight: 400; stroke: none; }
+#map-scroll text { fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+#map-scroll .title { fill: var(--ink); font-size: 21px; }
+#map-scroll .note { fill: var(--muted); font-size: 13px; }
+#map-scroll .name { font-size: 13px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+#map-scroll .name.down { fill: var(--down); }
+#map-scroll .name.warn { fill: var(--warn); }
+#map-scroll .name.quiet { display: none; }
+#map-scroll .name.hover { display: inline; }
+#map-scroll .name.selected { fill: var(--on-accent); stroke: var(--accent); stroke-width: 8px; }
 
-.line { pointer-events: none; }
-.line path { fill: none; stroke: var(--line); stroke-width: 2; }
-.line .line-halo { stroke: var(--bg); stroke-width: 5; opacity: 0.6; }
-.line.planned .line-path { stroke: var(--quiet); stroke-dasharray: 4 7; }
-.line.on .line-path { stroke: #fff; stroke-width: 3.5; }
-.arrow-head { fill: var(--line); }
-#map-scroll .line text { fill: var(--line); font-size: 12.5px; font-weight: 400; text-anchor: middle; }
-#map-scroll .line.on text { fill: #fff; font-weight: 600; }
+.line, .line-halo { fill: none; pointer-events: none; }
+.line { stroke: #fff; stroke-width: 2.5; }
+.line.planned { stroke-dasharray: 3 7; }
+.line-halo { stroke: var(--bg); stroke-width: 6; opacity: 0.7; }
+.line-end { fill: #fff; pointer-events: none; }
 
-#legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 8px 0; color: var(--muted); font-size: 14px; }
-.key::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 1.5px solid transparent; border-radius: 3px; vertical-align: -2px; }
-.key-up::before { background: var(--home); }
-.key-warn::before { background: var(--warn); }
-.key-down::before { background: var(--down); }
-.key-maintenance::before { border-color: var(--maintenance); background: #8266d9; }
-.key-not-connected::before { border-color: var(--maintenance); background: #16294a; }
-.key-planned::before, .key-off::before { border: 1.5px dashed var(--quiet); }
+/* The info box */
+#info, .card { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; background: var(--panel); border-radius: 3px; }
+#info h3 { margin: 4px 0 -6px; font-size: 15px; }
+#info > p { color: var(--muted); }
+.state { margin-top: -12px; color: var(--muted); }
+#info > .state.down, .card > .state.down { color: var(--down); }
+#info > .state.warn, .card > .state.warn { color: var(--warn); }
+.rows { display: grid; gap: 7px; }
+.rows li { display: flex; justify-content: space-between; gap: 14px; }
+.rows li > :last-child { color: var(--muted); text-align: right; }
+.rows li > .down { color: var(--down); }
+.rows li > .warn { color: var(--warn); }
+.button { padding: 11px; border-radius: 2px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-align: center; text-decoration: none; }
 
-/* Stays in sight while you scroll the map. */
-#selected { position: sticky; bottom: 12px; margin-top: 12px; padding: 12px 16px; border-left: 4px solid var(--home); border-radius: 8px; background: var(--panel); }
-#selected.nothing { position: static; color: var(--muted); }
-#selected h2 { margin: 0; font-size: 18px; }
-#selected.down { border-color: var(--down); }
-#selected.warn { border-color: var(--warn); }
-#selected.maintenance { border-color: var(--maintenance); }
+/* The Nodes page */
+#nodes-view { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 20px; }
+.card { justify-content: flex-start; }
+.big { font-size: 30px; line-height: 1; }
+.chart { width: 100%; height: 80px; }
+.chart path { fill: none; vector-effect: non-scaling-stroke; }
+.chart .curve { stroke: var(--home); stroke-width: 2; }
+.chart .limit { stroke: var(--warn); stroke-dasharray: 4 5; }
+.hint { margin-top: -8px; color: var(--muted); font-size: 13px; }
+.meter p { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 14px; }
+progress { display: block; width: 100%; height: 8px; border: 0; background: var(--rule); appearance: none; }
+progress::-webkit-progress-bar { background: var(--rule); }
+progress::-webkit-progress-value { background: var(--home); }
+progress::-moz-progress-bar { background: var(--home); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 8px 8px 8px 0; border-top: 1px solid var(--rule); text-align: left; }
+th { border: 0; color: var(--muted); font-weight: 400; }
+td { overflow-wrap: anywhere; }
+tr.down td:last-child { color: var(--down); }
+tr.warn td:last-child { color: var(--warn); }

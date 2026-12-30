@@ -18,6 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 
 from app import overview_core
+from app.ops_services import SERVICES
 
 TIMEOUT_SECONDS = 4
 CACHE_SECONDS = 15  # many page views, at most one round of calls every 15 seconds
@@ -26,6 +27,7 @@ PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus-server.moni
 KUMA_URL = os.environ.get("KUMA_URL", "http://uptime-kuma.kuma.svc.cluster.local:3001")
 KUMA_SLUGS = os.environ.get("KUMA_SLUGS", "lab,apps,gw").split(",")
 MAP_FILE = os.environ.get("MAP_FILE", "/etc/live-map/map.yaml")  # k8s/map/map.yaml, as a ConfigMap
+OPS_URL = os.environ.get("OPS_URL", "")  # the ops console. The map only links to it
 SKIP_NAMESPACES = set(os.environ.get("SKIP_NAMESPACES", "kube-system").split(","))
 
 # Judged by asking the app itself. Some sandbox faults leave every pod Ready.
@@ -35,6 +37,18 @@ QUERIES = {
     "temp_c": "max by (node) (node_thermal_zone_temp)",
     "disk_pct": 'max by (node) (100 * (1 - node_filesystem_avail_bytes{mountpoint="/"}'
                 ' / node_filesystem_size_bytes{mountpoint="/"}))',
+    "cpu_pct": '100 * (1 - avg by (node) (rate(node_cpu_seconds_total{mode="idle"}[5m])))',
+    "mem_pct": "max by (node) (100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))",
+}
+
+# Never ask where sandbox pods are: that would give a drill answer away.
+NOT_HIDDEN = 'namespace!~"' + "|".join(sorted(overview_core.HIDDEN_NAMESPACES | SKIP_NAMESPACES)) + '"'
+POD_QUERIES = {
+    "info": f'kube_pod_info{{{NOT_HIDDEN}, created_by_kind="ReplicaSet", node!=""}}'
+            ' unless on (namespace, pod) (kube_pod_status_phase{phase=~"Succeeded|Failed"} == 1)',
+    "memory": f'sum by (namespace, pod) (container_memory_working_set_bytes{{{NOT_HIDDEN}, container!=""}})',
+    "restarts": f"sum by (namespace, pod) (kube_pod_container_status_restarts_total{{{NOT_HIDDEN}}})",
+    "claims": f"count by (namespace, pod) (kube_pod_spec_volumes_persistentvolumeclaims_info{{{NOT_HIDDEN}}})",
 }
 
 
@@ -115,16 +129,44 @@ def fetch_cluster() -> dict:
     return {"nodes": nodes, "deployments": deployments, "cronjobs": cronjobs}
 
 
+def prometheus(query: str) -> list[dict]:
+    return get_json(f"{PROMETHEUS_URL}/api/v1/query?{urlencode({'query': query})}")["data"]["result"]
+
+
 def fetch_metrics() -> dict:
-    """{"pi-node1": {"temp_c": 51.2, "disk_pct": 23.4}, ...}"""
+    """{"pi-node1": {"temp_c": 51.2, "disk_pct": 23.4, ..., "temp_24h": [50.1, ...]}, ...}"""
     found: dict[str, dict] = {}
     for key, query in QUERIES.items():
-        body = get_json(f"{PROMETHEUS_URL}/api/v1/query?{urlencode({'query': query})}")
-        for row in body["data"]["result"]:
+        for row in prometheus(query):
             node = row["metric"].get("node")
             if node:
                 found.setdefault(node, {})[key] = round(float(row["value"][1]), 1)
+
+    now = int(time.time())  # one point every 30 minutes, for the last 24 hours
+    span = urlencode({"query": QUERIES["temp_c"], "start": now - 86400, "end": now, "step": 1800})
+    for row in get_json(f"{PROMETHEUS_URL}/api/v1/query_range?{span}")["data"]["result"]:
+        if row["metric"].get("node") in found:
+            found[row["metric"]["node"]]["temp_24h"] = [round(float(v), 1) for _, v in row["values"]]
     return found
+
+
+def fetch_pods() -> list[dict]:
+    """Every pod that belongs to a Deployment, with its node. From kube-state-metrics."""
+    by_pod = {}
+    for key in ("memory", "restarts", "claims"):
+        by_pod[key] = {(r["metric"]["namespace"], r["metric"]["pod"]): float(r["value"][1])
+                       for r in prometheus(POD_QUERIES[key])}
+    pods = []
+    for row in prometheus(POD_QUERIES["info"]):
+        m = row["metric"]
+        pod = (m["namespace"], m["pod"])
+        pods.append({"namespace": m["namespace"], "replicaset": m["created_by_name"], "node": m["node"],
+                     "memory_mb": round(by_pod["memory"].get(pod, 0) / 1024**2),
+                     "restarts": int(by_pod["restarts"].get(pod, 0)),
+                     "keeps_data": pod in by_pod["claims"]})
+    if not pods:  # map-api itself always runs, so an empty answer means kube-state-metrics is silent
+        raise LookupError("no pods in Prometheus")
+    return pods
 
 
 def fetch_monitors() -> list[dict]:
@@ -153,6 +195,7 @@ CLUSTER = Source("kubernetes", fetch_cluster)
 METRICS = Source("prometheus", fetch_metrics)
 MONITORS = Source("kuma", fetch_monitors)
 PLAN = Source("map.yaml", fetch_plan)
+PODS = Source("pod places", fetch_pods)
 
 app = FastAPI(title="Lab map", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -164,13 +207,16 @@ def healthz() -> dict:
 
 @app.get("/api/v1/overview")
 def overview() -> dict:
-    return overview_core.build(CLUSTER.read(), METRICS.read(), MONITORS.read(), datetime.now(UTC), PLAN.read())
+    result = overview_core.build(CLUSTER.read(), METRICS.read(), MONITORS.read(), datetime.now(UTC),
+                                 plan=PLAN.read(), pods=PODS.read(), ops={v: k for k, v in SERVICES.items()})
+    return {**result, "ops_url": OPS_URL}
 
 
 # The page: plain files next to this one, in map_page/. Only the paths listed here are served.
 PAGE_DIR = Path(__file__).parent / "map_page"
 PAGE_FILES = {"/": "map_page.html"} | {f"/{name}": name for name in (
-        "map_page.css", "map_page.js", "map_iso.css", "map_iso.js", "map_lines.js")}
+    "map_page.css", "map_page.js", "map_bar.js", "map_iso.css", "map_iso.js",
+    "map_info.js", "map_nodes.js")}
 PAGE_HEADERS = {
     "Cache-Control": "no-cache",  # after a release, the browser must not keep the old page
     "Content-Security-Policy": "default-src 'self'",  # run only our own files, no inline scripts
