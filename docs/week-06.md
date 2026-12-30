@@ -39,7 +39,7 @@ New this week. Every code block is one of three kinds:
 | TFLint Azure rules | 0.33.0 | **Your `.tflint.hcl` files are wrong, see 3.1** |
 | Checkov | 3.4.18 | Installed with pip, so there is no third-party action to trust |
 | F5 chart | 2.9.1 | Same as Week 5 |
-| lab-api | 0.1.10 before you start, 0.1.11 in Session 3, 0.1.12 in Session 5 | Do [lab-api-version-build.md](lab-api-version-build.md) first (H6). Each release below changes one version line |
+| lab-api | 0.1.11 before you start, 0.1.12 in Session 3, 0.1.13 in Session 5 | Do [lab-api-version-build.md](lab-api-version-build.md) first (H6). Each release below changes one version line |
 
 Expected cost: under $3 if you destroy after Session 4.
 
@@ -504,7 +504,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: web
-          image: ghcr.io/wakethelight/lab-api:0.1.11
+          image: ghcr.io/wakethelight/lab-api:0.1.12
           ports:
             - { name: http, containerPort: 8080 }
           readinessProbe:
@@ -543,16 +543,16 @@ Your image is built only for the Pi's arm64. The AKS node is amd64. In `.github/
 A published version is never rebuilt, so a build for two platforms needs a new number. This is a one-line release. In `k8s/lab-api-image/kustomization.yaml`:
 
 ```yaml
-    newTag: "0.1.11"
+    newTag: "0.1.12"
 ```
 
 `web.yaml` is not part of the Pi's release, so it types its own tag and stays on it. Tell the check: in `scripts/check_lab_api_version.py`, add this line to `PINNED`:
 
 ```python
-    "k8s/aks-frontdoor/web.yaml": "0.1.11",
+    "k8s/aks-frontdoor/web.yaml": "0.1.12",
 ```
 
-The app code is the same as 0.1.10, so you don't have to deploy this to the Pis. Until you do, a plain `apply.sh` for `pulse`, `ops`, `map` or `triage` stops and tells you the version would change. That is correct. Session 6 takes them straight to 0.1.12.
+The app code is the same as 0.1.11, so you don't have to deploy this to the Pis. Until you do, a plain `apply.sh` for `pulse`, `ops`, `map` or `triage` stops and tells you the version would change. That is correct. Session 6 takes them straight to 0.1.13.
 
 **The live map.** You are building something it shows as planned. In `k8s/map/map.yaml`, change the App Gateway line to this:
 
@@ -572,7 +572,7 @@ git add terraform/envs/guardrails/.tflint.hcl terraform/envs/lab-core/.tflint.hc
 git add .github/workflows/terraform.yml .github/workflows/lab-api.yml
 git add terraform/envs/lab-ephemeral/appgw.tf terraform/envs/lab-ephemeral/data.tf terraform/envs/lab-ephemeral/variables.tf terraform/envs/lab-ephemeral/outputs.tf
 git add k8s/aks-frontdoor/web.yaml k8s/lab-api-image/kustomization.yaml scripts/check_lab_api_version.py k8s/map/map.yaml
-git commit -m "Lint and scan Terraform, add the Application Gateway (lab-api 0.1.11)"
+git commit -m "Lint and scan Terraform, add the Application Gateway (lab-api 0.1.12)"
 git push -u origin lab/week-06-pipeline
 gh pr create --fill
 gh pr checks --watch
@@ -2161,7 +2161,7 @@ In `k8s/sandbox/scenarios.sh`, three small changes, so a fault can be chosen by 
 **Version bump, one line.** In `k8s/lab-api-image/kustomization.yaml`:
 
 ```yaml
-    newTag: "0.1.12"
+    newTag: "0.1.13"
 ```
 
 `hook.yaml` has no tag, because it follows that line like the other lab-api apps. `attack.yaml` stays on 0.1.2 on purpose, so tell the check. In `scripts/check_lab_api_version.py`, add this line to `PINNED`:
@@ -2176,7 +2176,7 @@ Then, from the repo root:
 python scripts\check_lab_api_version.py origin/main
 ```
 
-- **Expect:** `OK, everything that follows lab-api is on 0.1.12`.
+- **Expect:** `OK, everything that follows lab-api is on 0.1.13`.
 
 **The live map.** Alerts now reach the agent, so draw it. In `k8s/map/map.yaml`, add this under `lines:`
 
@@ -2197,7 +2197,7 @@ git add lab-api/tests/test_alert.py lab-api/tests/test_tools.py
 git add k8s/lab-api-image/kustomization.yaml scripts/check_lab_api_version.py k8s/sandbox/scenarios.sh
 git add k8s/triage/hook.yaml k8s/triage/kustomization.yaml k8s/triage/cronjob.yaml k8s/triage/attack.yaml k8s/map/map.yaml
 git add --chmod=+x k8s/triage/create-hook-token.sh k8s/triage/run.sh k8s/triage/score.sh
-git commit -m "Triage agent v1: chosen checks and an alert hook (lab-api 0.1.12)"
+git commit -m "Triage agent v1: chosen checks and an alert hook (lab-api 0.1.13)"
 git push -u origin lab/week-06-agent
 gh pr create --fill
 gh pr checks --watch
@@ -2226,7 +2226,7 @@ kubectl auth can-i create jobs -n triage --as=$SA
 bash k8s/triage/run.sh print
 ```
 
-- **Predict:** four times `releasing ... -> ...0.1.12`, `no` for creating Jobs, then a few `check N:` lines, a usage line and `"status": "healthy"`.
+- **Predict:** four times `releasing ... -> ...0.1.13`, `no` for creating Jobs, then a few `check N:` lines, a usage line and `"status": "healthy"`.
 - **Look at which checks it chose** on a healthy system. Did it look past the pods?
 
 ## 6.2 Connect the two alert senders

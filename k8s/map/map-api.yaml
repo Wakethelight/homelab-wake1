@@ -33,6 +33,8 @@ spec:
               value: http://uptime-kuma.kuma.svc.cluster.local:3001
             - name: KUMA_SLUGS        # published status pages, same slugs Homepage uses
               value: lab,apps,gw
+            - name: OPS_URL           # only a link. The map itself can't change anything
+              value: https://ops.tail1e129f.ts.net
             - name: MAP_FILE
               value: /etc/live-map/map.yaml
           volumeMounts:
