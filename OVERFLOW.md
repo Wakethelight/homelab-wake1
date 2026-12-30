@@ -410,6 +410,15 @@ The triage agent itself is in the main plan. These extend it.
 - [ ] **J13. Maintenance mode** · L · free · after J9 and Week 6
   - **TL;DR:** Start and End buttons on the ops console. A window has a scope (one node or the whole lab), a reason and an end time, and it ends by itself. Alerts are labelled and quiet while it runs, and the live map shows it. Decide first: pause each tool, or send Kuma and Grafana through one relay that knows about the window.
   - **Done when:** A planned reboot stays quiet, an unplanned failure on another node still alerts, and a forgotten window closes on its own.
+- [x] **J14. Live map, part 4: version 2** · L · free
+  - **TL;DR:** Guide: `docs/live-map/build-4-map-v2.md`. Apps on the node they run on, an info box, a bar with the state of the lab, a Nodes page, and a link to Ops.
+  - **Done when:** An app that moves to another node moves on the map.
+- [ ] **J15. Live map: Jobs, Connections and Azure pages** · L · free · after J14, Azure after J11
+  - **TL;DR:** Guide: `docs/live-map/build-5-pages.md`. The three pages from the canvas mockup. Jobs shows seven days for each CronJob, and first needs a check that Prometheus keeps that history. Connections draws each path in `map.yaml` as its own row. Azure shows cost and session state once J11 can sign in.
+  - **Done when:** Jobs, Connections and Azure each have a page.
+- [ ] **J16. Ops console, version 2** · L · free · after J14
+  - **TL;DR:** Guide: `docs/ops/build-2-more-actions.md`. See and do more: restart seven apps, show recent events and logs of one app, cordon a node, start a job by hand. Draining stays in the terminal. Same colors as the map. Each action has a narrow permission and an audit line.
+  - **Done when:** You fix a real problem from the map without opening a terminal.
 
 ## K. Architecture practice and credentials
 

@@ -22,8 +22,8 @@ Kept elsewhere on purpose: code in `lab-api/`, manifests in `k8s/map/`, decision
 | 1. Overview API | J8 | Live since 2026-12-27 | [build-1-overview-api.md](build-1-overview-api.md) |
 | 2. List page | J9 | Live since 2026-12-29 | [build-2-phone-page.md](build-2-phone-page.md) |
 | 3. Isometric map | J10 | Live since 2026-12-29 | [build-3-isometric-map.md](build-3-isometric-map.md) |
-| Version 2 | J14 | Guide ready, next to build | [build-4-map-v2.md](build-4-map-v2.md) |
-| Jobs, Connections and Azure pages | J15 | Guide ready, needs version 2 | [build-5-pages.md](build-5-pages.md) |
+| Version 2 | J14 | Live since 2026-12-30 | [build-4-map-v2.md](build-4-map-v2.md) |
+| Jobs, Connections and Azure pages | J15 | Guide ready, next to build | [build-5-pages.md](build-5-pages.md) |
 | 4. Azure discovery | J11 | Waits on I4 | |
 | 5. Alert replay | J12 | Waits on Week 8 | |
 
@@ -44,9 +44,11 @@ One line for each decision, release or improvement. Newest last.
 | 2026-12-29 | Part 3 live (lab-api 0.1.10, PR #62). Map and list are two views of one page | One request feeds both, so they can't disagree |
 | 2026-12-29 | `map.yaml` is a ConfigMap in `k8s/map/`, not part of the image | A new line or planned item needs no release |
 | 2026-12-29 | New state "not connected yet" for built Azure items | Nothing asks Azure until part 4, so the map must not say up or off |
+| 2026-12-30 | Version 2 live (lab-api 0.1.11, PR #63). Every app sits on the node it runs on, with an info box, a status bar, a Nodes page and a link to Ops | The first map was busy, and did not show which app runs where |
+| 2026-12-30 | Pod places come from Prometheus (kube-state-metrics), not from the Kubernetes API | `map-reader` needs no new rights, and the queries leave the sandbox out |
+| 2026-12-30 | Forged steel replaces Midnight, with Cold iron as a second scheme | Tired of the purple |
 
 ## Ideas for later
 
-- Draw the triage answer from the agent to Discord. The map shows Foundry to Discord, but the agent is what posts.
 - Show a maintenance window on the map, with who started it and when it ends (OVERFLOW J13).
 - Show node update progress during a rolling update (OVERFLOW B18).

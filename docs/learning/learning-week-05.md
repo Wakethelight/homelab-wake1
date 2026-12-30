@@ -7,6 +7,7 @@
 - Live map part 2 (J9, lab-api 0.1.8): a page that lists all of it, with problems first. I built most of it on my own.
 - One-line releases (H6, lab-api 0.1.9): the version lives in one Kustomize component that `pulse`, `ops`, `map` and `triage` share. I wrote the `pulse` kustomization and the `wrong_images` check in Python.
 - Live map part 3 (J10, lab-api 0.1.10): the isometric map, with planned Azure items as outlines and lines for what talks to what. My pieces: `plan_state` in Python, `cellOf` in JavaScript and three lines in `map.yaml`.
+- Live map version 2 (J14, lab-api 0.1.11): every app sits on the node it runs on, and a click shows what happens if that node stops.
 
 ## Build day: what I built
 - 
@@ -18,6 +19,7 @@
 - Live map 0.1.7 shipped with broken CSS and JS links. I found it by comparing the file names in the HTML with the files the app serves. Same kind of fault as the sandbox: a name in one place that did not match another.
 - The first 0.1.9 build failed with `invalid tag "ghcr.io/wakethelight/lab-api:"`. The `versions` job read the version but had no `outputs` block, so the `image` job got an empty value. The PR was green because `image` only runs on `main`.
 - pi-gw showed "unknown" on the map. `map.yaml` asked for a Kuma monitor named `pi-gw SSH`, but mine is called `pi-gw up`. I fixed the name and applied it without a release.
+- The new map was blank in the preview while all 91 tests passed. I had skipped step 2.1, so the new script ran against the old HTML and stopped at the first missing element. No test runs the JavaScript, so I open the preview before a release.
 
 ## Learned
 - quota and SKU availability are separate checks. `NotAvailableForSubscription` with `type: Zone` blocks only the listed zones, while `type: Location` blocks the region.
@@ -40,6 +42,9 @@
 - Kustomize puts a hash of the content in the ConfigMap name, so an edit restarts the pod by itself.
 - "Not connected yet" is its own state. The map must not say up or off about something it never asked.
 - A Python virtual environment is a folder with its own packages. `python -m venv` creates it, including the `Activate.ps1` script, and each new terminal has to activate it again.
+- kube-state-metrics turns Kubernetes facts into metrics, so Prometheus can answer "which pod is where". The map got that without any new permission.
+- An empty answer is not the same as "nothing there". If Prometheus lists no pods at all, the map treats it as silence.
+- Pods don't move back after `uncordon`. Kubernetes only chooses a node when a pod starts.
 
 ## My diagnosis vs the agent's
 

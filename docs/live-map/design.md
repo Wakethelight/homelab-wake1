@@ -1,8 +1,8 @@
 # Live map: design note
 
-One page that shows the whole lab: the Pi cluster, Azure core, Azure ephemeral and the outside services. It updates itself when something is deployed or destroyed. The build steps are J8 to J12 in [OVERFLOW.md](../../OVERFLOW.md). Nothing in the roadmap waits on this.
+One page that shows the whole lab: the Pi cluster, Azure core, Azure ephemeral and the outside services. It updates itself when something is deployed or destroyed. The build steps are J8 to J12, J14 and J15 in [OVERFLOW.md](../../OVERFLOW.md). Nothing in the roadmap waits on this.
 
-- Status: parts 1 to 3 (J8 to J10) live since 2026-12-29. Progress is in [README.md](README.md)
+- Status: parts 1 to 3 (J8 to J10) live since 2026-12-29, version 2 (J14) since 2026-12-30. Progress is in [README.md](README.md)
 - Date: 2026-12-23
 
 ## What it is, and what it is not
@@ -27,13 +27,13 @@ The browser talks only to lab-api. It never holds a token and never calls Promet
 
 | Area | Rule | Look |
 |---|---|---|
-| Home lab | Nodes, chosen Deployments and CronJobs, plus pi-gw | Violet |
-| Azure core | tag `lifecycle = permanent` | Cyan, solid edge |
-| Azure ephemeral | tag `lifecycle = ephemeral` | Blue, dashed edge |
+| Home lab | Nodes, chosen Deployments and CronJobs, plus pi-gw. Each node is a platform with its own apps on it | Steel |
+| Azure core | tag `lifecycle = permanent` | Teal |
+| Azure ephemeral | tag `lifecycle = ephemeral` | Pale blue |
 | Unsorted | No valid tag | Grey. Something here means a tagging mistake |
-| Outside services | Listed in `map.yaml` | Pink |
+| Outside services | Listed in `map.yaml` | Sand |
 
-Position is automatic: each area is a grid and a new block takes the next free spot. Sort by a fixed key (type, then name) so blocks do not jump around between refreshes.
+Position is automatic: each platform is a grid that keeps its size, so the blocks shrink when there are more of them. An app without a known node goes on a tile called "Not on a node". Sort by a fixed key (type, then name) so blocks do not jump around between refreshes.
 
 ## Block states
 
@@ -79,6 +79,7 @@ The real file is `k8s/map/map.yaml`, and its comments explain every key. Three t
 - Create a new ServiceAccount, `map-reader`. Do not widen `pulse-reader`, because the daily digest uses it too.
 - Grant list on nodes, deployments and cronjobs.
 - Do **not** grant Pods, Jobs or ConfigMaps. A pod status such as `ImagePullBackOff` would be a spoiler too. The sandbox answers live there. A CronJob's own status already has `lastScheduleTime` and `lastSuccessfulTime`, which is enough.
+- Which app runs on which node comes from Prometheus (kube-state-metrics), so version 2 needed no new rights. The queries leave the sandbox out, and `overview_core.py` hides it a second time.
 
 ### Azure
 
@@ -124,18 +125,20 @@ resources
 - Resource Graph is eventually consistent, so expect a short delay after an apply or destroy.
 - Microsoft's example limit is 15 queries per 5 seconds per user, and it can change. One query a minute is far below it.
 
-## Colors (Midnight)
+## Colors
 
-| Use | Hex |
-|---|---|
-| Background / panel | `#13122b` / `#1e1c40` |
-| Text / muted text | `#ebe9fb` / `#b6b2dc` |
-| Home (top, left, right face) | `#c0aaff` `#8266d9` `#5d45ab` |
-| Azure core | `#74e0f2` `#2b9fb8` `#1d7287` |
-| Azure ephemeral | `#79a9ff` `#3d6fd6` `#2a4f9e` |
-| Outside | `#eed3e4` `#ae8aa2` `#7f6176` |
-| Down | `#ff8f7a` `#d64d38` `#983225` |
-| Warning | `#ffd76a` `#d0a02e` `#94701b` |
+Two schemes, picked with the Colors button. Forged steel is the default, Cold iron is the second. Version 2 replaced the first scheme, Midnight. All values are at the top of `lab-api/app/map_page/map_page.css`, and the rest of the CSS only uses their names.
+
+| Use | Forged steel | Cold iron |
+|---|---|---|
+| Background / panel | `#101214` / `#1b1e22` | `#0a0f14` / `#131b23` |
+| Text / muted text | `#e8eaec` / `#a9b0b7` | `#e6edf3` / `#a0b0bf` |
+| Accent | `#ff7a2e` | `#4cc9f0` |
+| Home | `#d3d9de` | `#bcd0e2` |
+| Azure core | `#4fc3d9` | `#5fe0c8` |
+| Azure ephemeral | `#8fb8f2` | `#99bdff` |
+| Outside | `#d8c9a8` | `#dfe3e8` |
+| Down / warning / maintenance | `#ff8f7a` / `#ffd76a` / `#74e0f2` | the same |
 
 Draw the blocks as SVG. Each one is three flat faces, so no 3D library is needed.
 
