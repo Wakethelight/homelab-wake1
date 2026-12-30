@@ -1,71 +1,82 @@
-/* Midnight colors, from docs/live-map/design.md */
-:root {
-  --bg: #13122b;
-  --panel: #1e1c40;
-  --text: #ebe9fb;
-  --muted: #b6b2dc;
-  --home: #c0aaff;
-  --down: #ff8f7a;
-  --warn: #ffd76a;
+/* Two color schemes. Everything else in the CSS uses these names, never a color of its own. */
+:root {  /* Forged steel */
+  --bg: #101214; --panel: #1b1e22; --rule: #31363c; --edge: #4a5159;
+  --text: #e8eaec; --muted: #a9b0b7; --accent: #ff7a2e; --on-accent: #1a0d04;
+  --home: #d3d9de; --home-top: #c4ccd3; --home-left: #7e8993; --home-right: #545d66;
+  --home-slab: #24282d; --home-side: #1a1d21;
+  --core: #4fc3d9; --core-left: #2a8296; --core-right: #1c5a69; --core-slab: #15313a; --core-side: #0f242b;
+  --eph: #8fb8f2; --eph-slab: #1b2a40; --eph-side: #141f30;
+  --out: #d8c9a8; --out-left: #978867; --out-right: #6a5f47; --out-slab: #2b2820; --out-side: #201e18;
+  --hollow: #14222b; --empty: #16181b;
+  --down: #ff8f7a; --down-left: #d64d38; --down-right: #983225;
+  --warn: #ffd76a; --warn-left: #d0a02e; --warn-right: #94701b;
   --maintenance: #74e0f2;
 }
+:root[data-theme="cold"] {  /* Cold iron */
+  --bg: #0a0f14; --panel: #131b23; --rule: #26333f; --edge: #3e5061;
+  --text: #e6edf3; --muted: #a0b0bf; --accent: #4cc9f0; --on-accent: #04202b;
+  --home: #bcd0e2; --home-top: #9db4c9; --home-left: #5a748c; --home-right: #3a4f63;
+  --home-slab: #182430; --home-side: #111a23;
+  --core: #5fe0c8; --core-left: #2f9a88; --core-right: #1f695d; --core-slab: #113430; --core-side: #0c2623;
+  --eph: #99bdff; --eph-slab: #172a50; --eph-side: #111f3c;
+  --out: #dfe3e8; --out-left: #949ca6; --out-right: #666e78; --out-slab: #23282e; --out-side: #191d22;
+  --hollow: #10222d; --empty: #0e151b;
+}
 
+[hidden] { display: none !important; }
 body {
-  margin: 0 auto;
-  max-width: 1200px;
-  padding: 20px 16px 40px;
-  background: var(--bg);
-  color: var(--text);
-  font: 17px/1.45 system-ui, sans-serif;
+  margin: 0 auto; max-width: 1500px; padding: 16px;
+  background: var(--bg); color: var(--text); font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
 }
-
-h1 { margin: 0; font-size: 22px; }
-h2 { margin: 24px 0 8px; font-size: 17px; }
-p { margin: 4px 0; }
+/* Bahnschrift comes with Windows. Other systems use their own narrow font. */
+h1, h2, .title { font-family: Bahnschrift, "Barlow Condensed", "Arial Narrow", sans-serif; font-stretch: 75%; font-weight: 700; }
+h1 { margin: 0; font-size: 32px; line-height: 1; }
+h2 { margin: 0; font-size: 26px; line-height: 1.15; }
+p { margin: 0; }
 ul { margin: 0; padding: 0; list-style: none; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
-#headline { font-size: 20px; }
-#updated { color: var(--muted); font-size: 15px; }
-
-summary { margin-top: 12px; padding: 12px 0; min-height: 20px; cursor: pointer; font-weight: 600; }
-summary span { color: var(--muted); font-weight: 400; }
-
-li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 6px 0;
-  padding: 10px 14px;
-  border-left: 4px solid var(--home);
-  border-radius: 6px;
-  background: var(--panel);
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+#headline.down { color: var(--down); }
+#headline.warn, #headline.unknown { color: var(--warn); }
+#updated { color: var(--muted); font-size: 14px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; padding: 4px; background: var(--panel); border-radius: 3px; }
+nav a, nav button {
+  padding: 8px 16px; border: 0; border-radius: 2px; background: none; color: var(--text);
+  font: inherit; text-decoration: none; cursor: pointer;
 }
+nav a:hover, nav button:hover { background: var(--rule); }
+nav a[aria-current="page"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+nav button { color: var(--muted); }
+
+#bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 1px; margin: 16px 0 20px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+#bar div { padding: 9px 14px; background: var(--panel); }
+#bar dt { color: var(--muted); font-size: 13px; }
+#bar dd { margin: 0; font-weight: 600; white-space: nowrap; }
+#bar .quiet { color: var(--muted); font-size: 14px; font-weight: 400; }
+#bar .down { color: var(--down); }
+#bar .warn, #bar .unknown { color: var(--warn); }
+
+/* The list */
+summary { margin-top: 12px; padding: 12px 0; cursor: pointer; font-weight: 600; }
+summary span { color: var(--muted); font-weight: 400; }
+#list-view ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 8px; }
+#list-view li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 14px; border: 0 solid var(--home); border-left-width: 4px; background: var(--panel); }
 li .name { min-width: 0; overflow-wrap: anywhere; }
 li .name small { display: block; color: var(--muted); font-size: 14px; }
 li .detail { max-width: 55%; text-align: right; }
-
 /* The state is always written in words too, so color is never the only signal. */
-.down { border-color: var(--down); }
-.down .detail, #headline.down { color: var(--down); }
-.warn { border-color: var(--warn); }
-.warn .detail, #headline.warn, #headline.unknown { color: var(--warn); }
-.maintenance { border-color: var(--maintenance); }
-.off, .unknown { border-color: var(--muted); border-left-style: dashed; }
-.off .detail, .unknown .detail { color: var(--muted); }
+#list-view .down { border-color: var(--down); }
+#list-view .warn { border-color: var(--warn); }
+#list-view .maintenance { border-color: var(--maintenance); }
+#list-view .off, #list-view .unknown, #list-view .planned, #list-view .not-connected { border-color: var(--muted); border-left-style: dashed; }
+.down .detail { color: var(--down); }
+.warn .detail { color: var(--warn); }
+.off .detail, .unknown .detail, .planned .detail, .not-connected .detail, .listed .detail { color: var(--muted); }
 
 /* The page itself lost contact: everything below the header is old. */
-body.stale section, body.stale details { opacity: 0.5; }
+body.stale main, body.stale #bar { opacity: 0.5; }
 body.stale #updated { color: var(--warn); }
 
-/* Computer: use the width. Lists become two or three columns. */
-@media (min-width: 800px) {
-  body { padding: 32px 32px 48px; }
-  ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
-  li { margin: 0; }
-}
-
-
-/* Things from map.yaml that nothing checks yet */
-.planned, .not-connected { border-color: var(--muted); border-left-style: dashed; }
-.planned .detail, .not-connected .detail, .listed .detail { color: var(--muted); }
-#headline { border: 0; }
+@media (min-width: 800px) { body { padding: 24px 32px 36px; } }

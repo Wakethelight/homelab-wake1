@@ -10,6 +10,7 @@ border-radius:10px;padding:12px 14px;margin:8px 0}
 .bad{color:#ff8f7a} .warn{color:#ffd76a}
 button{font:inherit;min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#c0aaff;color:#13122b}
 button:disabled{opacity:.5}
+.picked{outline:2px solid #ffd76a}
 #msg{min-height:1.5em;color:#b6b2dc}
 </style></head><body>
 <h1>Lab ops</h1><div id="msg" role="status">Loading</div>
@@ -39,7 +40,9 @@ async function refresh() {
       const b = document.createElement("button");
       b.textContent = "Restart"; b.disabled = !v.settled; b.onclick = () => restart(v.name);
       const state = v.problem || v.ready + "/" + v.want + (v.settled ? " ready" : " rolling out");
-      return row(v.name, state, v.problem ? "bad" : v.settled ? "" : "warn", b);
+      const r = row(v.name, state, v.problem ? "bad" : v.settled ? "" : "warn", b);
+      if (location.hash === "#" + v.name) r.classList.add("picked"); // the live map links here
+      return r;
     }));
     say("Updated " + new Date().toLocaleTimeString() + " as " + s.user);
   } catch (e) { say("Stale: " + e.message); }

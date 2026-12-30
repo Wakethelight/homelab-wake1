@@ -1,5 +1,6 @@
 "use strict";
-// Draws /api/v1/overview as a list. Read-only: it only ever sends GET.
+// Gets /api/v1/overview, draws the list, and hands the same data to the map and the Nodes page.
+// Read-only: it only ever sends GET.
 // Text goes in with textContent, never as HTML, so a name can't inject code.
 
 const REFRESH_MS = 30000;
@@ -37,7 +38,8 @@ function itemRow(item) {
   if (item.kind === "cronjob") {
     return row(item.name, `${item.namespace}, last success ${item.last_success_ago}`, item.state, item.detail);
   }
-  return row(item.name, item.namespace, item.state, item.detail);
+  const where = item.runs ? `${item.namespace}, on ${item.runs.nodes.join(", ")}` : item.namespace;
+  return row(item.name, where, item.state, item.detail);
 }
 
 const checkRow = (check) => row(check.name, "Kuma check", check.state, check.state);
@@ -81,7 +83,11 @@ function draw(data) {
 
   const sources = Object.entries(data.sources).map(([name, s]) => ({ name, state: s.ok ? "up" : "unknown", ...s }));
   fill("sources", sources, (s) => row(s.name, "", s.state, s.ok ? "answering" : `silent, last seen ${s.last_seen}`));
-  try { drawMap(data); } catch (error) { console.error(error); } // a bug in the map must not break the list
+  $("ops-link").hidden = !data.ops_url;
+  if (data.ops_url) $("ops-link").href = data.ops_url;
+  for (const other of [drawBar, drawMap, drawNodes]) {
+    try { other(data); } catch (error) { console.error(error); } // a bug there must not break the list
+  }
 }
 
 function showAge() {
@@ -107,6 +113,20 @@ async function refresh() {
   showAge();
 }
 
+// The address decides the page, so each one can be bookmarked. A narrow screen starts with the list.
+const VIEWS = ["map", "nodes", "list"];
+function showView() {
+  const wide = window.matchMedia("(min-width: 800px)").matches;
+  const asked = location.hash.slice(1);
+  const view = VIEWS.includes(asked) ? asked : wide ? "map" : "list";
+  for (const name of VIEWS) {
+    $(`${name}-view`).hidden = name !== view;
+    $(`${name}-link`).setAttribute("aria-current", name === view ? "page" : "false");
+  }
+}
+
+showView();
+window.addEventListener("hashchange", showView);
 refresh();
 setInterval(refresh, REFRESH_MS);
 setInterval(showAge, 1000);
