@@ -2,7 +2,7 @@
 
 One page that shows the whole lab: the Pi cluster, Azure core, Azure ephemeral and the outside services. It updates itself when something is deployed or destroyed. The build steps are J8 to J12 in [OVERFLOW.md](../../OVERFLOW.md). Nothing in the roadmap waits on this.
 
-- Status: parts 1 and 2 (J8, J9) live since 2026-12-29. Progress is in [README.md](README.md)
+- Status: parts 1 to 3 (J8 to J10) live since 2026-12-29. Progress is in [README.md](README.md)
 - Date: 2026-12-23
 
 ## What it is, and what it is not
@@ -18,7 +18,7 @@ Kubernetes API ----+
 Prometheus --------+--> lab-api /api/v1/overview --> map page --> phone or PC over Tailscale
 Kuma --------------+         ^
 Azure Resource Graph --------+
-k8s/pulse/map.yaml (planned items, lines)
+k8s/map/map.yaml (planned items, outside services, lines)
 ```
 
 The browser talks only to lab-api. It never holds a token and never calls Prometheus or Azure itself.
@@ -42,11 +42,13 @@ Position is automatic: each area is a grid and a new block takes the next free s
 | up | Found and healthy | Solid color |
 | warn / down | A source reports a problem | Yellow / red |
 | maintenance | A cordoned node, or a Kuma maintenance window. Not a problem | Cyan edge |
-| off | In `map.yaml` with `built: true`, but not found in Azure | Outline, "off" |
+| off | Switched off on purpose (scaled to 0, suspended). From J11 also: built, but not found in Azure | Outline, "off" |
+| not connected yet | A built Azure item, until J11 asks Azure | Outline in the area color |
+| not checked | In `map.yaml`, and no source checks it | Solid, "not checked" |
 | planned | In `map.yaml` with `built: false` | Outline, "Week N" |
 | unknown | The source did not answer | Last known state, faded, with its age |
 
-- `off` and `planned` are told apart by one flag, so lab-api needs no database. Flip `built` to `true` in the same pull request that adds the Terraform.
+- From J11, `off` and `planned` are told apart by one flag, so lab-api needs no database. Flip `built` to `true` in the same pull request that adds the Terraform.
 - `unknown` matters. If Azure sign-in fails, the page must not claim that everything was destroyed.
 
 ## `map.yaml`
@@ -54,21 +56,21 @@ Position is automatic: each area is a grid and a new block takes the next free s
 Everything the map cannot discover. It holds names only, no secrets, because the repo is public.
 
 ```yaml
-expected:
-  - { id: aks,      name: AKS,            type: microsoft.containerservice/managedclusters,      area: ephemeral, built: true }
-  - { id: nva,      name: Hub NVA,        match: vm-hub-nva,                                     area: ephemeral, built: true }
-  - { id: appgw,    name: App Gateway,    type: microsoft.network/applicationgateways,           area: ephemeral, built: false, week: 6 }
-  - { id: vpn,      name: VPN gateway,    type: microsoft.network/virtualnetworkgateways,        area: ephemeral, built: false, week: 7 }
-  - { id: resolver, name: DNS resolver,   type: microsoft.network/dnsresolvers,                  area: ephemeral, built: false, week: 7 }
-  - { id: apim,     name: API Management, type: microsoft.apimanagement/service,                 area: ephemeral, built: false, week: 8 }
+items:
+  - { id: aks, name: AKS, area: ephemeral, shape: cubes }
+  - { id: vpn, name: VPN gateway, area: ephemeral, shape: router, built: false, week: 7 }
+  - { id: discord, name: Discord, area: outside, shape: tile }
 
-links:
-  - { from: kuma,  to: agent }
-  - { from: agent, to: foundry }
-  - { from: agent, to: discord }
-  - { from: gh,    to: aks }
-  - { from: pi-gw, to: vpn, planned: true }
+lines:
+  - { from: deployment/kuma/uptime-kuma, to: discord, label: alerts }
+  - { from: pi-gw, to: vpn, label: VPN }
 ```
+
+The real file is `k8s/map/map.yaml`, and its comments explain every key. Three things changed from the first idea when part 3 was built:
+
+- It is mounted as a ConfigMap, so an edit needs a merge and `k8s/map/apply.sh`, not a new lab-api version.
+- A line has no `planned` flag. It is dashed while one of its ends is planned.
+- J11 adds the key that matches an item to a real Azure resource.
 
 ## Permissions
 
@@ -87,7 +89,7 @@ links:
 
 ## The Azure query
 
-Paste this into Resource Graph Explorer in the portal to see today's result before writing any code. It has not been run yet.
+Paste this into Resource Graph Explorer in the portal to see today's result before writing any code. On 2026-12-29 a count by type and `lifecycle` tag showed only permanent items, plus two kinds without a tag: one storage account and five Network Watchers. This query leaves the watchers out.
 
 ```kusto
 resources

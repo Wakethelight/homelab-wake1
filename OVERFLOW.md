@@ -19,9 +19,9 @@ Optional builds for when I have the interest and the time. This is separate from
 |---|---|
 | 15-30 minutes | B1, C3, G1 |
 | An hour | B4, C1, D2, H4 |
-| A weekend hour or two | B8, C6, E1, J10 |
+| A weekend hour or two | B8, C6, E1 |
 | An itch to design, not build | K1, K2, K3 |
-| Something to show off | C2, D6, J2, J10 |
+| Something to show off | C2, D6, J2 |
 
 ---
 
@@ -398,13 +398,13 @@ The triage agent itself is in the main plan. These extend it.
 - [x] **J9. Live map, part 2: list page** · M · free
   - **TL;DR:** Guide: `docs/live-map/build-2-phone-page.md`. Serve one plain HTML page from the same app: problems first, then every item grouped by area. Publish it with a Tailscale Ingress and link it from Homepage. Keep it read-only, because there is no login. J1 already shows nodes and three services; this one covers the whole lab.
   - **Done when:** It loads in your browser over Tailscale and a drained node shows up within a minute.
-- [ ] **J10. Live map, part 3: the isometric map** · L · free · ready to start
-  - **TL;DR:** Draw the same data as SVG blocks on four areas: home, Azure core, Azure ephemeral, outside. Place blocks automatically in a grid. Read planned items and connection lines from `map.yaml`, and draw planned items as grey outlines.
+- [x] **J10. Live map, part 3: the isometric map** · L · free
+  - **TL;DR:** Guide: `docs/live-map/build-3-isometric-map.md`. Draw the same data as SVG blocks on four areas: home, Azure core, Azure ephemeral, outside. Place blocks automatically in a grid. Read planned items and connection lines from `map.yaml`, and draw planned items as grey outlines.
   - **Done when:** A new Deployment appears without editing the page, and Week 6 to 8 items show as outlines.
-- [ ] **J11. Live map, part 4: Azure discovery** · M · free · after J10 and I4
-  - **TL;DR:** Query Azure Resource Graph once a minute, cache it, and sort by the `lifecycle` tag. Use its own Entra app with Reader on the subscription, assigned in `lab-core`. ADR 0006 names a second Pi app as the reason to move to federation, so do I4 first or write down why not.
+- [ ] **J11. Live map, part 4: Azure discovery** · M · free · after I4
+  - **TL;DR:** Query Azure Resource Graph once a minute, cache it, and sort by the `lifecycle` tag. Use its own Entra app with Reader on the subscription, assigned in `lab-core`. ADR 0006 names a second Pi app as the reason to move to federation, so do I4 first or write down why not. Known on 2026-12-29: one storage account has no `lifecycle` tag, so it will show as unsorted.
   - **Done when:** A `terraform apply` fills in the ephemeral area by itself, the nightly destroy turns it back to outlines, and a failed sign-in shows "unknown" instead of "off".
-- [ ] **J12. Live map, part 5: alert replay** · M · free · after J10 and Week 8
+- [ ] **J12. Live map, part 5: alert replay** · M · free · after Week 8
   - **TL;DR:** Read the last triage run from Postgres and light up its path: Kuma, agent, Foundry, Discord. Respect the browser's reduced-motion setting.
   - **Done when:** You can replay the last real alert, and the cause stays hidden until the drill is solved.
 - [ ] **J13. Maintenance mode** · L · free · after J9 and Week 6

@@ -45,6 +45,7 @@ Run `bash ~/pi/scripts/etcd-fsync-test.sh` on each node. Target: 99th percentile
 - `curl -H "Host: <name>" http://<ip>/`: test an Ingress before touching DNS.
 - `helm list -A`: every Helm release in every namespace.
 - `ssh -t <host> 'sudo ...'`: the `-t` is needed when sudo asks for a terminal.
+- `& $HOME\venvs\lab-api\Scripts\Activate.ps1`, then `cd lab-api` and `python preview.py`: the live map on my PC with made-up data, at `http://localhost:8000`.
 - `gh pr create --fill`: open a PR from the current branch, taking the title and body from your commit message.
 - `gh pr checks --watch`: follow the PR's CI checks until they finish.
 

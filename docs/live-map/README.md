@@ -9,8 +9,9 @@ One page that shows the whole lab, from the first idea to what runs today. Start
 | [design.md](design.md) | The plan for the whole map: areas, block states, colors, permissions |
 | [build-1-overview-api.md](build-1-overview-api.md) | Step-by-step guide for part 1 |
 | [build-2-phone-page.md](build-2-phone-page.md) | Step-by-step guide for part 2 |
+| [build-3-isometric-map.md](build-3-isometric-map.md) | Step-by-step guide for part 3 |
 
-Kept elsewhere on purpose: code in `lab-api/`, manifests in `k8s/map/`, decisions in `docs/adr/`, and the task list in [OVERFLOW.md](../../OVERFLOW.md) (J8 to J12).
+Kept elsewhere on purpose: code in `lab-api/`, manifests in `k8s/map/`, decisions in `docs/adr/`, and the task list in [OVERFLOW.md](../../OVERFLOW.md) (J8 to J13). What the map can't find by itself (planned items, outside services, lines) is in `k8s/map/map.yaml`.
 
 ## Progress
 
@@ -18,7 +19,7 @@ Kept elsewhere on purpose: code in `lab-api/`, manifests in `k8s/map/`, decision
 |---|---|---|---|
 | 1. Overview API | J8 | Live since 2026-12-27 | [build-1-overview-api.md](build-1-overview-api.md) |
 | 2. List page | J9 | Live since 2026-12-29 | [build-2-phone-page.md](build-2-phone-page.md) |
-| 3. Isometric map | J10 | Next | |
+| 3. Isometric map | J10 | Live since 2026-12-29 | [build-3-isometric-map.md](build-3-isometric-map.md) |
 | 4. Azure discovery | J11 | Waits on I4 | |
 | 5. Alert replay | J12 | Waits on Week 8 | |
 
@@ -36,8 +37,12 @@ One line for each decision, release or improvement. Newest last.
 | 2026-12-29 | Planned for a computer screen first, two or three columns | I am usually at my main PC |
 | 2026-12-29 | 0.1.7 shipped with broken CSS and JS links. Fixed in 0.1.8 with simpler file names (`map_page.*`) and a test that checks the links | The guide hid the file names in comments, and no test looked at the links |
 | 2026-12-29 | Part 2 live (lab-api 0.1.8, PR #58) | A drained node showed up, and with the API stopped the page said it lost contact |
+| 2026-12-29 | Part 3 live (lab-api 0.1.10, PR #62). Map and list are two views of one page | One request feeds both, so they can't disagree |
+| 2026-12-29 | `map.yaml` is a ConfigMap in `k8s/map/`, not part of the image | A new line or planned item needs no release |
+| 2026-12-29 | New state "not connected yet" for built Azure items | Nothing asks Azure until part 4, so the map must not say up or off |
 
 ## Ideas for later
 
+- Draw the triage answer from the agent to Discord. The map shows Foundry to Discord, but the agent is what posts.
 - Show a maintenance window on the map, with who started it and when it ends (OVERFLOW J13).
 - Show node update progress during a rolling update (OVERFLOW B18).

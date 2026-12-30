@@ -540,7 +540,7 @@ Your image is built only for the Pi's arm64. The AKS node is amd64. In `.github/
           platforms: linux/arm64,linux/amd64
 ```
 
-A published version is never rebuilt, so a build for two platforms needs a new number. This is your first one-line release. In `k8s/lab-api-image/kustomization.yaml`:
+A published version is never rebuilt, so a build for two platforms needs a new number. This is a one-line release. In `k8s/lab-api-image/kustomization.yaml`:
 
 ```yaml
     newTag: "0.1.11"
@@ -554,6 +554,14 @@ A published version is never rebuilt, so a build for two platforms needs a new n
 
 The app code is the same as 0.1.10, so you don't have to deploy this to the Pis. Until you do, a plain `apply.sh` for `pulse`, `ops`, `map` or `triage` stops and tells you the version would change. That is correct. Session 6 takes them straight to 0.1.12.
 
+**The live map.** You are building something it shows as planned. In `k8s/map/map.yaml`, change the App Gateway line to this:
+
+```yaml
+  - { id: appgw, name: App Gateway, area: ephemeral }
+```
+
+The map on the Pis picks it up in Session 6. It will say "not connected yet", because nothing asks Azure until OVERFLOW J11.
+
 ## 3.5 Push, and read what it says
 
 ```powershell
@@ -563,7 +571,7 @@ git switch -c lab/week-06-pipeline
 git add terraform/envs/guardrails/.tflint.hcl terraform/envs/lab-core/.tflint.hcl terraform/envs/lab-ephemeral/.tflint.hcl
 git add .github/workflows/terraform.yml .github/workflows/lab-api.yml
 git add terraform/envs/lab-ephemeral/appgw.tf terraform/envs/lab-ephemeral/data.tf terraform/envs/lab-ephemeral/variables.tf terraform/envs/lab-ephemeral/outputs.tf
-git add k8s/aks-frontdoor/web.yaml k8s/lab-api-image/kustomization.yaml scripts/check_lab_api_version.py
+git add k8s/aks-frontdoor/web.yaml k8s/lab-api-image/kustomization.yaml scripts/check_lab_api_version.py k8s/map/map.yaml
 git commit -m "Lint and scan Terraform, add the Application Gateway (lab-api 0.1.11)"
 git push -u origin lab/week-06-pipeline
 gh pr create --fill
@@ -2170,6 +2178,12 @@ python scripts\check_lab_api_version.py origin/main
 
 - **Expect:** `OK, everything that follows lab-api is on 0.1.12`.
 
+**The live map.** Alerts now reach the agent, so draw it. In `k8s/map/map.yaml`, add this under `lines:`
+
+```yaml
+  - { from: deployment/kuma/uptime-kuma, to: deployment/triage/triage-hook, label: alert }
+```
+
 ## 5.7 Ship it
 
 From the repo root:
@@ -2181,7 +2195,7 @@ git switch -c lab/week-06-agent
 git add lab-api/app/triage_core.py lab-api/app/triage.py lab-api/app/hook.py
 git add lab-api/tests/test_alert.py lab-api/tests/test_tools.py
 git add k8s/lab-api-image/kustomization.yaml scripts/check_lab_api_version.py k8s/sandbox/scenarios.sh
-git add k8s/triage/hook.yaml k8s/triage/kustomization.yaml k8s/triage/cronjob.yaml k8s/triage/attack.yaml
+git add k8s/triage/hook.yaml k8s/triage/kustomization.yaml k8s/triage/cronjob.yaml k8s/triage/attack.yaml k8s/map/map.yaml
 git add --chmod=+x k8s/triage/create-hook-token.sh k8s/triage/run.sh k8s/triage/score.sh
 git commit -m "Triage agent v1: chosen checks and an alert hook (lab-api 0.1.12)"
 git push -u origin lab/week-06-agent

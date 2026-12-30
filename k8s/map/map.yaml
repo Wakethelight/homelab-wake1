@@ -6,7 +6,7 @@
 # check: name of a Kuma monitor that decides the color. Without it: "not checked".
 # shape: rack, box, tile, router, stack, cubes or pair. Leave it out for a plain box.
 items:
-  - { id: pi-gw, name: pi-gw, area: home, shape: router, check: pi-gw SSH }
+  - { id: pi-gw, name: pi-gw, area: home, shape: router, check: pi-gw up }
   - { id: postgres, name: Postgres, area: home, shape: stack, built: false, week: 8 }
 
   - { id: network, name: Hub and spoke, area: core, shape: pair }

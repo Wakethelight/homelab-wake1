@@ -6,6 +6,7 @@
 - Live map part 1 (J8, lab-api 0.1.6): one read-only API for nodes, apps, jobs, temperatures and Kuma checks. I wrote `cronjob_state` in Python and the `map-reader` RBAC rules myself.
 - Live map part 2 (J9, lab-api 0.1.8): a page that lists all of it, with problems first. I built most of it on my own.
 - One-line releases (H6, lab-api 0.1.9): the version lives in one Kustomize component that `pulse`, `ops`, `map` and `triage` share. I wrote the `pulse` kustomization and the `wrong_images` check in Python.
+- Live map part 3 (J10, lab-api 0.1.10): the isometric map, with planned Azure items as outlines and lines for what talks to what. My pieces: `plan_state` in Python, `cellOf` in JavaScript and three lines in `map.yaml`.
 
 ## Build day: what I built
 - 
@@ -16,6 +17,7 @@
 - The Homepage status check for the ops app could not work, because the NetworkPolicy blocks every pod outside the `tailscale` namespace. I removed the check and kept the link.
 - Live map 0.1.7 shipped with broken CSS and JS links. I found it by comparing the file names in the HTML with the files the app serves. Same kind of fault as the sandbox: a name in one place that did not match another.
 - The first 0.1.9 build failed with `invalid tag "ghcr.io/wakethelight/lab-api:"`. The `versions` job read the version but had no `outputs` block, so the `image` job got an empty value. The PR was green because `image` only runs on `main`.
+- pi-gw shows "unknown" on the map. `map.yaml` asks for a Kuma monitor named `pi-gw SSH`, and the map can't find one with that name. Still open.
 
 ## Learned
 - quota and SKU availability are separate checks. `NotAvailableForSubscription` with `type: Zone` blocks only the listed zones, while `type: Location` blocks the region.
@@ -33,6 +35,11 @@
 - A tag I can overwrite is not a version. Two nodes could run different code under the same name, so CI now publishes each version once. After a rollback, the fix needs a new number.
 - A plain `apply.sh` now stops if it would change the lab-api version. `--release` says I mean it.
 - GitHub Actions jobs share nothing by default. A value only reaches another job through `outputs` in the first and `needs` in the second, and a missing one is an empty string, not an error.
+- An isometric map is a grid plus one formula: x goes right and down, y goes left and down, height goes up. Blocks at the back are drawn first.
+- Settings that change more often than the code belong in a ConfigMap. I can add a line to the map without a release.
+- Kustomize puts a hash of the content in the ConfigMap name, so an edit restarts the pod by itself.
+- "Not connected yet" is its own state. The map must not say up or off about something it never asked.
+- A Python virtual environment is a folder with its own packages. `python -m venv` creates it, including the `Activate.ps1` script, and each new terminal has to activate it again.
 
 ## My diagnosis vs the agent's
 
