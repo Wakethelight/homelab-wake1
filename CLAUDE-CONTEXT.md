@@ -96,7 +96,6 @@
 - Reserved numbers (updated 2026-12-29): ADR 0008 (ops console), 0009 (live map API) and 0011 (lab-api version, H6) are taken. Week 6 uses ADR 0010, and lab-api 0.1.11 (Session 3, adds amd64) and 0.1.12 (Session 5, agent v1). The live map took 0.1.10. If another release ships first, the Week 6 numbers move up one.
 
 ## Open items
-- pi-gw shows "unknown" on the live map: map.yaml says `check: pi-gw SSH`, and no monitor with that exact name is on the published Kuma pages (lab, apps, gw). Fix the name or add the monitor to a page.
 - ADR 0003 exemption expires 2027-03-01 (Week 10).
 - The three `.tflint.hcl` files pin azurerm rules `v0.66.0`, which does not exist. Fixed in Week 6 Session 3 (`0.33.0`, without the v).
 - `terraform/.checkov.baseline` freezes the 26 Checkov findings that were on main on 2026-12-27. It starts to count in Week 6 Session 3. Delete an entry when its finding is fixed. The two worth fixing first: no NSG on snet-hub-mgmt (careful, an NSG there also filters the traffic the NVA forwards), and no network policy engine on AKS.

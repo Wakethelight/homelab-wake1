@@ -23,7 +23,7 @@ JOBS = ["pulse/healthchecks-ping", "pulse/lab-digest", "pulse/lab-pulse", "pulse
         "sandbox/scenario-check", "sandbox/scenario-reset", "sandbox/scenario-reveal", "sandbox/scenario-run",
         "triage/triage"]
 SUSPENDED = {"sandbox/scenario-reset", "sandbox/scenario-reveal", "sandbox/scenario-run", "triage/triage"}
-CHECKS = ["K3s API (node2)", "K3s API (node3)", "pi-gw SSH", "pi-node1 SSH", "pi-node2 SSH", "pi-node3 SSH"]
+CHECKS = ["K3s API (node2)", "K3s API (node3)", "pi-gw up", "pi-node1 SSH", "pi-node2 SSH", "pi-node3 SSH"]
 
 
 def cluster(mode: str) -> dict:

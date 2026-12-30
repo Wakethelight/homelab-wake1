@@ -17,7 +17,7 @@
 - The Homepage status check for the ops app could not work, because the NetworkPolicy blocks every pod outside the `tailscale` namespace. I removed the check and kept the link.
 - Live map 0.1.7 shipped with broken CSS and JS links. I found it by comparing the file names in the HTML with the files the app serves. Same kind of fault as the sandbox: a name in one place that did not match another.
 - The first 0.1.9 build failed with `invalid tag "ghcr.io/wakethelight/lab-api:"`. The `versions` job read the version but had no `outputs` block, so the `image` job got an empty value. The PR was green because `image` only runs on `main`.
-- pi-gw shows "unknown" on the map. `map.yaml` asks for a Kuma monitor named `pi-gw SSH`, and the map can't find one with that name. Still open.
+- pi-gw showed "unknown" on the map. `map.yaml` asked for a Kuma monitor named `pi-gw SSH`, but mine is called `pi-gw up`. I fixed the name and applied it without a release.
 
 ## Learned
 - quota and SKU availability are separate checks. `NotAvailableForSubscription` with `type: Zone` blocks only the listed zones, while `type: Location` blocks the region.
