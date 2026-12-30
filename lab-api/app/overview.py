@@ -170,7 +170,7 @@ def overview() -> dict:
 # The page: plain files next to this one, in map_page/. Only the paths listed here are served.
 PAGE_DIR = Path(__file__).parent / "map_page"
 PAGE_FILES = {"/": "map_page.html"} | {f"/{name}": name for name in (
-    "map_page.css", "map_page.js", "map_iso.css", "map_iso.js")}
+        "map_page.css", "map_page.js", "map_iso.css", "map_iso.js", "map_lines.js")}
 PAGE_HEADERS = {
     "Cache-Control": "no-cache",  # after a release, the browser must not keep the old page
     "Content-Security-Policy": "default-src 'self'",  # run only our own files, no inline scripts

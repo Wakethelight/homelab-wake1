@@ -34,4 +34,12 @@ items:
 # from and to: an id from above, a whole area (core, ephemeral), or something the map finds:
 # deployment/<namespace>/<name> or cronjob/<namespace>/<name>.
 # A line is dashed while one of its ends is planned.
-lines: []
+lines:
+  - { from: deployment/kuma/uptime-kuma, to: discord, label: alerts }
+  - { from: deployment/monitoring/prometheus-server, to: deployment/monitoring/grafana, label: metrics }
+  - { from: cronjob/triage/triage, to: foundry, label: evidence }
+  - { from: foundry, to: discord, label: likely cause }
+  - { from: cronjob/pulse/healthchecks-ping, to: healthchecks, label: heartbeat }
+  - { from: github, to: core, label: Terraform }
+  - { from: github, to: ephemeral, label: Terraform }
+  - { from: pi-gw, to: vpn, label: VPN }   # 3

@@ -206,6 +206,7 @@ function drawMap(data) {
   // Back to front: a block further down the screen is nearer to you.
   const places = Object.values(map.places).sort((a, b) => a.x + a.y - (b.x + b.y));
   for (const place of places) drawBlock(svg, place);
+      drawLines(svg, data.lines, map);
   for (const place of places) drawName(svg, place);
   $("map-scroll").replaceChildren(svg);
   showSelected(data);
