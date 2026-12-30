@@ -1,6 +1,6 @@
 # Ops console: finish Part 4 (OVERFLOW J1)
 
-A phone page that shows the three nodes and restarts three services: Homepage, Uptime Kuma and the sandbox `web` app. It replaces Part 4 of [lab-next-steps-plan.md](lab-next-steps-plan.md). It also completes A3 and answers A2, and J8 (the first map step) asks for A3 first.
+A phone page that shows the three nodes and restarts three services: Homepage, Uptime Kuma and the sandbox `web` app. It replaces Part 4 of [lab-next-steps-plan.md](../lab-next-steps-plan.md). It also completes A3 and answers A2, and J8 (the first map step) asks for A3 first.
 
 - **Time:** about two 1-hour sessions. Session 1 is steps 1 to 4 (code, merged). Session 2 is steps 5 to 9 (cluster).
 - **Cost:** free.

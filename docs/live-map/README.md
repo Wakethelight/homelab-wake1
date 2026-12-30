@@ -10,8 +10,10 @@ One page that shows the whole lab, from the first idea to what runs today. Start
 | [build-1-overview-api.md](build-1-overview-api.md) | Step-by-step guide for part 1 |
 | [build-2-phone-page.md](build-2-phone-page.md) | Step-by-step guide for part 2 |
 | [build-3-isometric-map.md](build-3-isometric-map.md) | Step-by-step guide for part 3 |
+| [build-4-map-v2.md](build-4-map-v2.md) | Step-by-step guide for version 2 |
+| [build-5-pages.md](build-5-pages.md) | Step-by-step guide for the Jobs, Connections and Azure pages |
 
-Kept elsewhere on purpose: code in `lab-api/`, manifests in `k8s/map/`, decisions in `docs/adr/`, and the task list in [OVERFLOW.md](../../OVERFLOW.md) (J8 to J13). What the map can't find by itself (planned items, outside services, lines) is in `k8s/map/map.yaml`.
+Kept elsewhere on purpose: code in `lab-api/`, manifests in `k8s/map/`, decisions in `docs/adr/`, and the task list in [OVERFLOW.md](../../OVERFLOW.md) (J8 to J15). What the map can't find by itself (planned items, outside services, lines) is in `k8s/map/map.yaml`.
 
 ## Progress
 
@@ -20,6 +22,8 @@ Kept elsewhere on purpose: code in `lab-api/`, manifests in `k8s/map/`, decision
 | 1. Overview API | J8 | Live since 2026-12-27 | [build-1-overview-api.md](build-1-overview-api.md) |
 | 2. List page | J9 | Live since 2026-12-29 | [build-2-phone-page.md](build-2-phone-page.md) |
 | 3. Isometric map | J10 | Live since 2026-12-29 | [build-3-isometric-map.md](build-3-isometric-map.md) |
+| Version 2 | J14 | Guide ready, next to build | [build-4-map-v2.md](build-4-map-v2.md) |
+| Jobs, Connections and Azure pages | J15 | Guide ready, needs version 2 | [build-5-pages.md](build-5-pages.md) |
 | 4. Azure discovery | J11 | Waits on I4 | |
 | 5. Alert replay | J12 | Waits on Week 8 | |
 

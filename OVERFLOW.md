@@ -372,7 +372,7 @@ The triage agent itself is in the main plan. These extend it.
 ## J. Dashboards, console and fun
 
 - [x] **J1. Lab Console v1** · L · free
-  - **TL;DR:** Build a small web page on lab-api: a read-only board first, then a short allowlist of actions such as restarting a deployment. Take identity from the Tailscale header and log every action. Built 2026-12-23, see `docs/ops-console-build.md`.
+  - **TL;DR:** Build a small web page on lab-api: a read-only board first, then a short allowlist of actions such as restarting a deployment. Take identity from the Tailscale header and log every action. Built 2026-12-23, see `docs/ops/build-1-ops-console.md`.
   - **Done when:** You restart Homepage from your phone, and an unlisted user gets a 403.
 - [ ] **J2. Touchscreen wall display** · M · hardware
   - **TL;DR:** Attach a touchscreen to a Pi, run a browser in kiosk mode, and rotate between Homepage and a Grafana kiosk URL.
