@@ -6,3 +6,9 @@ resources:
   - ingress-ts.yaml
 components:
   - ../lab-api-image
+# The name gets a hash of the content, so an edit to map.yaml also restarts the pod.
+configMapGenerator:
+  - name: map-file
+    namespace: map
+    files:
+      - map.yaml

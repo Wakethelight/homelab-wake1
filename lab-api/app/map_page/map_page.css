@@ -63,3 +63,9 @@ body.stale #updated { color: var(--warn); }
   ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
   li { margin: 0; }
 }
+
+
+/* Things from map.yaml that nothing checks yet */
+.planned, .not-connected { border-color: var(--muted); border-left-style: dashed; }
+.planned .detail, .not-connected .detail, .listed .detail { color: var(--muted); }
+#headline { border: 0; }
