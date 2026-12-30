@@ -33,6 +33,12 @@ spec:
               value: http://uptime-kuma.kuma.svc.cluster.local:3001
             - name: KUMA_SLUGS        # published status pages, same slugs Homepage uses
               value: lab,apps,gw
+            - name: MAP_FILE
+              value: /etc/live-map/map.yaml
+          volumeMounts:
+            - name: map-file
+              mountPath: /etc/live-map
+              readOnly: true
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -48,6 +54,10 @@ spec:
             httpGet: { path: /healthz, port: 8080 }
             initialDelaySeconds: 10
             periodSeconds: 20
+      volumes:
+        - name: map-file
+          configMap:
+            name: map-file   # made from map.yaml by kustomization.yaml
 ---
 apiVersion: v1
 kind: Service
