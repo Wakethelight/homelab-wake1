@@ -1,0 +1,37 @@
+# What the live map cannot find by itself. Names only, never a secret: the repo is public.
+# Edit, merge, then run k8s/map/apply.sh on node2. No new lab-api version needed.
+#
+# area:  home, core, ephemeral or outside. The order here is the order on the map.
+# built: false draws a grey outline with the week. Set it to true in the PR that builds it.
+# check: name of a Kuma monitor that decides the color. Without it: "not checked".
+# shape: rack, box, tile, router, stack, cubes or pair. Leave it out for a plain box.
+items:
+  - { id: pi-gw, name: pi-gw, area: home, shape: router, check: pi-gw SSH }
+  - { id: postgres, name: Postgres, area: home, shape: stack, built: false, week: 8 }
+
+  - { id: network, name: Hub and spoke, area: core, shape: pair }
+  - { id: dns, name: Private DNS, area: core }
+  - { id: vault, name: Key Vault, area: core }
+  - { id: foundry, name: Foundry, area: core, shape: stack }
+  - { id: vault-reader, name: Vault identity, area: core, shape: tile }
+
+  - { id: aks, name: AKS, area: ephemeral, shape: cubes }
+  - { id: nva, name: Hub NVA, area: ephemeral, shape: router }
+  - { id: test-vm, name: Test VM, area: ephemeral }
+  - { id: vault-pe, name: Vault endpoint, area: ephemeral, shape: tile }
+  - { id: appgw, name: App Gateway, area: ephemeral, built: false, week: 6 }
+  - { id: vpn, name: VPN gateway, area: ephemeral, shape: router, built: false, week: 7 }
+  - { id: resolver, name: DNS resolver, area: ephemeral, built: false, week: 7 }
+  - { id: foundry-pe, name: Foundry endpoint, area: ephemeral, shape: tile, built: false, week: 7 }
+  - { id: apim, name: API Management, area: ephemeral, built: false, week: 8 }
+
+  - { id: discord, name: Discord, area: outside, shape: tile }
+  - { id: healthchecks, name: Healthchecks.io, area: outside, shape: tile }
+  - { id: tailscale, name: Tailscale, area: outside, shape: router }
+  - { id: bitwarden, name: Bitwarden, area: outside }
+  - { id: github, name: GitHub, area: outside, shape: stack }
+
+# from and to: an id from above, a whole area (core, ephemeral), or something the map finds:
+# deployment/<namespace>/<name> or cronjob/<namespace>/<name>.
+# A line is dashed while one of its ends is planned.
+lines: []

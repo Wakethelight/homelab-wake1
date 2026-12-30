@@ -2,6 +2,7 @@
 
 No Kubernetes and no network here, so the tests run without a cluster.
 Every rule returns (state, detail). States: up, warn, down, maintenance, off, unknown.
+Things from map.yaml can also be planned, not-connected or listed.
 """
 
 from datetime import datetime, timedelta
@@ -12,6 +13,10 @@ DISK_WARN_PCT = 80
 RUNNING_GRACE = timedelta(minutes=10)
 
 KUMA_STATES = {0: "down", 1: "up", 2: "warn", 3: "maintenance"}
+
+AREAS = ("home", "core", "ephemeral", "outside")
+AZURE_AREAS = ("core", "ephemeral")
+PLAN_KINDS = {"home": "device", "core": "azure", "ephemeral": "azure", "outside": "outside"}
 
 
 def node_state(ready: bool, cordoned: bool, temp_c: float | None, disk_pct: float | None) -> tuple[str, str]:
@@ -76,13 +81,73 @@ def age_text(seconds: int | None) -> str:
         return f"{seconds // 3600} h ago"
     return f"{seconds // 86400} d ago"
 
+def plan_state(built: bool, week: int | None, area: str) -> tuple[str, str]:
+    """For things in map.yaml that no source checks. Never claims up or off."""
+    if not built:
+        return "planned", f"Week {week}"
+    if area in AZURE_AREAS:  # nothing asks Azure until J11
+        return "not-connected", "not connected yet"
+    return "listed", "not checked"
+
+
+def check_plan(raw) -> dict:
+    """map.yaml as {"items": [...], "lines": [...]}. Raises ValueError with a readable reason."""
+    try:
+        items = [{"id": i["id"], "name": i["name"], "area": i["area"], "built": i.get("built", True),
+                  "week": i.get("week"), "check": i.get("check"), "shape": i.get("shape")} for i in raw["items"]]
+        lines = [{"from": n["from"], "to": n["to"], "label": n.get("label", "")} for n in raw["lines"]]
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"map.yaml: missing or misplaced {exc}") from exc
+    known = {i["id"] for i in items}
+    if len(known) != len(items):
+        raise ValueError("map.yaml: the same id is used twice")
+    for i in items:
+        if i["area"] not in AREAS:
+            raise ValueError(f"map.yaml: {i['id']}: area '{i['area']}' does not exist")
+        if not i["built"] and i["week"] is None:
+            raise ValueError(f"map.yaml: {i['id']}: planned items need a week")
+    for n in lines:
+        for end in (n["from"], n["to"]):
+            if end not in known and end not in AREAS and not end.startswith(("deployment/", "cronjob/", "node/")):
+                raise ValueError(f"map.yaml: a line points at '{end}', which is not an id")
+    return {"items": items, "lines": lines}
+
+
+def plan_items(plan: list[dict], monitors: dict) -> list[dict]:
+    kuma = {m["name"]: KUMA_STATES.get(m["status"], "unknown") for m in monitors["value"] or []}
+    items = []
+    for p in plan:
+        state, detail = plan_state(p["built"], p["week"], p["area"])
+        if p["built"] and p["check"]:
+            if not monitors["ok"]:
+                state, detail = "unknown", "Kuma is silent"
+            elif p["check"] not in kuma:
+                state, detail = "unknown", f"Kuma has no '{p['check']}'"
+            else:
+                state = detail = kuma[p["check"]]
+        items.append({"id": p["id"], "kind": PLAN_KINDS[p["area"]], "name": p["name"], "namespace": None,
+                      "area": p["area"], "state": state, "detail": detail, "shape": p["shape"]})
+    return items
+
+
+def plan_lines(lines: list[dict], items: list[dict]) -> list[dict]:
+    """Adds a state to each line: built, planned (one end is planned) or missing (one end is gone)."""
+    ends = {i["id"]: i["state"] for i in items} | dict.fromkeys(AREAS, "area")
+    result = []
+    for n in lines:
+        states = (ends.get(n["from"]), ends.get(n["to"]))
+        state = "missing" if None in states else "planned" if "planned" in states else "built"
+        result.append({**n, "state": state})
+    return result
+
+
 def _item(kind: str, name: str, namespace: str | None, state: tuple[str, str], **extra) -> dict:
     parts = [kind, namespace, name] if namespace else [kind, name]
     return {"id": "/".join(parts), "kind": kind, "name": name, "namespace": namespace,
             "area": "home", "state": state[0], "detail": state[1], **extra}
 
 
-def build(cluster: dict, metrics: dict, monitors: dict, now: datetime) -> dict:
+def build(cluster: dict, metrics: dict, monitors: dict, now: datetime, plan: dict | None = None) -> dict:
     """Each argument is one source: {"ok": bool, "age_seconds": int | None, "value": ...}.
 
     When a source stops answering, ok is False and value is the last good answer (or None).
@@ -130,6 +195,13 @@ def build(cluster: dict, metrics: dict, monitors: dict, now: datetime) -> dict:
     problems = [i["id"] for s in ("down", "warn") for i in everything if i["state"] == s]
     sources = {"kubernetes": cluster, "prometheus": metrics, "kuma": monitors}
 
+    # Added last: these are drawn, but never counted as problems. The order of map.yaml is kept.
+    wanted = {"items": [], "lines": []}
+    if plan is not None:
+        sources["map.yaml"] = plan
+        wanted = plan["value"] or wanted
+    items += plan_items(wanted["items"], monitors)
+
     if any(i["state"] == "down" for i in everything):
         status = "down"
     elif problems:
@@ -146,4 +218,5 @@ def build(cluster: dict, metrics: dict, monitors: dict, now: datetime) -> dict:
         "sources": {k: {"ok": s["ok"], "age_seconds": s["age_seconds"], "last_seen": age_text(s["age_seconds"])} for k, s in sources.items()},
         "items": items,
         "monitors": checks,
+        "lines": plan_lines(wanted["lines"], items),
     }

@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+import yaml
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 
@@ -24,6 +25,7 @@ CACHE_SECONDS = 15  # many page views, at most one round of calls every 15 secon
 PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus-server.monitoring.svc.cluster.local")
 KUMA_URL = os.environ.get("KUMA_URL", "http://uptime-kuma.kuma.svc.cluster.local:3001")
 KUMA_SLUGS = os.environ.get("KUMA_SLUGS", "lab,apps,gw").split(",")
+MAP_FILE = os.environ.get("MAP_FILE", "/etc/live-map/map.yaml")  # k8s/map/map.yaml, as a ConfigMap
 SKIP_NAMESPACES = set(os.environ.get("SKIP_NAMESPACES", "kube-system").split(","))
 
 # Judged by asking the app itself. Some sandbox faults leave every pod Ready.
@@ -139,9 +141,18 @@ def fetch_monitors() -> list[dict]:
     return list(found.values())
 
 
+def fetch_plan() -> dict:
+    try:
+        return overview_core.check_plan(yaml.safe_load(Path(MAP_FILE).read_text(encoding="utf-8")))
+    except (ValueError, yaml.YAMLError) as exc:
+        print(exc, flush=True)  # map.yaml is public, so the reason can go in the log
+        raise
+
+
 CLUSTER = Source("kubernetes", fetch_cluster)
 METRICS = Source("prometheus", fetch_metrics)
 MONITORS = Source("kuma", fetch_monitors)
+PLAN = Source("map.yaml", fetch_plan)
 
 app = FastAPI(title="Lab map", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -153,20 +164,22 @@ def healthz() -> dict:
 
 @app.get("/api/v1/overview")
 def overview() -> dict:
-    return overview_core.build(CLUSTER.read(), METRICS.read(), MONITORS.read(), datetime.now(UTC))
+    return overview_core.build(CLUSTER.read(), METRICS.read(), MONITORS.read(), datetime.now(UTC), PLAN.read())
 
 
-# The page: plain files next to this one, in map_page/. Only these three paths are served.
+# The page: plain files next to this one, in map_page/. Only the paths listed here are served.
 PAGE_DIR = Path(__file__).parent / "map_page"
-PAGE_FILES = {"/": "map_page.html", "/map_page.css": "map_page.css", "/map_page.js": "map_page.js"}
+PAGE_FILES = {"/": "map_page.html"} | {f"/{name}": name for name in (
+    "map_page.css", "map_page.js")}
 PAGE_HEADERS = {
     "Cache-Control": "no-cache",  # after a release, the browser must not keep the old page
     "Content-Security-Policy": "default-src 'self'",  # run only our own files, no inline scripts
 }
 
 
-@app.get("/")
-@app.get("/map_page.css")
-@app.get("/map_page.js")
 def page(request: Request) -> FileResponse:
     return FileResponse(PAGE_DIR / PAGE_FILES[request.url.path], headers=PAGE_HEADERS)
+
+
+for path in PAGE_FILES:  # one list decides what is served, so a file can't be forgotten
+    app.get(path)(page)

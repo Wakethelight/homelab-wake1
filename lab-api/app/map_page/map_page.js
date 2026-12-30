@@ -42,11 +42,13 @@ function itemRow(item) {
 
 const checkRow = (check) => row(check.name, "Kuma check", check.state, check.state);
 
+const WORDS = { "not-connected": "not connected yet", listed: "not checked" };
+
 function fill(id, things, toRow) {
   const count = {};
   for (const t of things) count[t.state] = (count[t.state] || 0) + 1;
   $(id).replaceChildren(...things.map(toRow));
-  $(`${id}-count`).textContent = Object.entries(count).map(([state, n]) => `${n} ${state}`).join(", ");
+  $(`${id}-count`).textContent = Object.entries(count).map(([state, n]) => `${n} ${WORDS[state] || state}`).join(", ");
 }
 
 function headline(data) {
@@ -70,6 +72,12 @@ function draw(data) {
   fill("apps", kind("deployment"), itemRow);
   fill("jobs", kind("cronjob"), itemRow);
   fill("checks", data.monitors, checkRow);
+
+  const area = (a) => data.items.filter((i) => i.area === a);
+  fill("outside-cluster", kind("device"), itemRow);
+  fill("core", area("core"), itemRow);
+  fill("ephemeral", area("ephemeral"), itemRow);
+  fill("outside", area("outside"), itemRow);
 
   const sources = Object.entries(data.sources).map(([name, s]) => ({ name, state: s.ok ? "up" : "unknown", ...s }));
   fill("sources", sources, (s) => row(s.name, "", s.state, s.ok ? "answering" : `silent, last seen ${s.last_seen}`));

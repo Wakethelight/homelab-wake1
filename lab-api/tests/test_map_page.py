@@ -41,12 +41,18 @@ class Page(unittest.TestCase):
     def test_html_only_links_to_files_we_serve(self):
         html = (overview.PAGE_DIR / overview.PAGE_FILES["/"]).read_text(encoding="utf-8")
         for link in re.findall(r'(?:href|src)="([^"]+)"', html):
-            self.assertIn(link, overview.PAGE_FILES)
+            if not link.startswith("#"):  # #map and #list are places on this page
+                self.assertIn(link, overview.PAGE_FILES)
+
+    def test_every_page_file_has_a_route(self):
+        routes = {getattr(route, "path", None) for route in overview.app.routes}
+        self.assertLessEqual(set(overview.PAGE_FILES), routes)
 
     def test_page_only_reads_and_never_builds_html_from_data(self):
-        script = (overview.PAGE_DIR / "map_page.js").read_text(encoding="utf-8")
-        for word in ("innerHTML", "insertAdjacentHTML", "POST"):
-            self.assertNotIn(word, script)
+        for file in overview.PAGE_DIR.glob("*.js"):
+            script = file.read_text(encoding="utf-8")
+            for word in ("innerHTML", "insertAdjacentHTML", "POST"):
+                self.assertNotIn(word, script, file.name)
 
 
 if __name__ == "__main__":
