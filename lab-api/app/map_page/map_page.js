@@ -81,6 +81,7 @@ function draw(data) {
 
   const sources = Object.entries(data.sources).map(([name, s]) => ({ name, state: s.ok ? "up" : "unknown", ...s }));
   fill("sources", sources, (s) => row(s.name, "", s.state, s.ok ? "answering" : `silent, last seen ${s.last_seen}`));
+  try { drawMap(data); } catch (error) { console.error(error); } // a bug in the map must not break the list
 }
 
 function showAge() {
