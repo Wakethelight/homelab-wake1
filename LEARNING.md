@@ -2,18 +2,19 @@
 
 How this works:
 - The plan for each week lives in `docs/week-NN.md`. Claude writes and replaces those.
-- Your log for each week lives in `docs/learning/week-NN.md`. Only you write those. Claude gives you a pre-filled skeleton on Monday and 3-5 lines on Friday.
+- Your log for each week lives in `docs/learning/learning-week-NN.md`. Say "done for today", answer three questions from memory, and Claude saves your answers there in your own words.
 - This file holds only what spans weeks: the index, the benchmarks, the commands cheat sheet, and the "at work I would check first" list.
-- To start a new week, copy `docs/learning/_template.md` to `docs/learning/week-NN.md`.
+- Claude starts each week's log from `docs/learning/_template.md` and keeps this index and the commands list current, in one PR a week.
 
 ## Index
 
-- [Week 0 (Nov 13-15 2026): Pi lab](docs/learning/week-00.md)
-- [Week 1 (Nov 16 2026): Azure foundation](docs/learning/week-01.md)
-- [Week 2 (Nov 23 2026): Azure Policy as Code](docs/learning/week-02.md)
-- [Week 3 (Nov 30 2026): Private Link and private DNS](docs/learning/week-03.md)
+- [Week 0 (Nov 13-15 2026): Pi lab](docs/learning/learning-week-00.md)
+- [Week 1 (Nov 16 2026): Azure foundation](docs/learning/learning-week-01.md)
+- [Week 2 (Nov 23 2026): Azure Policy as Code](docs/learning/learning-week-02.md)
+- [Week 3 (Nov 30 2026): Private Link and private DNS](docs/learning/learning-week-03.md)
 - [Week 4 (Dec 7 2026): F5 ingress, hub NVA, private AKS, Prometheus + Grafana](docs/learning/learning-week-04.md)
 - [Week 5 (Dec 22 2026): AKS policy, private Key Vault, triage agent v0, ops console, live map, one-line releases](docs/learning/learning-week-05.md)
+- Side quests: [Homepage](docs/learning/side-quest-homepage.md), [dashboard, Tailscale operator and Headlamp](docs/learning/side-quest-dashboard-tailscale-headlamp.md)
   
 ## Benchmarks (Week 0)
 

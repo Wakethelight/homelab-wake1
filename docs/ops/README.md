@@ -13,7 +13,7 @@ Kept elsewhere on purpose:
 
 - Code: `lab-api/app/ops.py`. Manifests: `k8s/ops/`.
 - Decisions: [ADR 0008](../adr/0008-ops-console.md), and 0012 once part 2 is built.
-- Runbooks: [docs/runbooks/](../runbooks/), and [tailscale-operator-runbook.md](../tailscale-operator-runbook.md) for the operator that carries the sign-in.
+- Runbooks: [docs/runbooks/](../runbooks/), and [tailscale-operator.md](../runbooks/tailscale-operator.md) for the operator that carries the sign-in.
 
 ## Rules
 

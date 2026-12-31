@@ -34,3 +34,6 @@ CLAUDE.local.md
 
 # Personal copy of the Pi runbook with real values (template: docs/pi-lab.md)
 docs/pi-lab.local.md
+
+# Drafts from Claude, never part of the lab
+Claude outputs/

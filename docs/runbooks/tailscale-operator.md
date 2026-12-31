@@ -1,6 +1,6 @@
 # Tailscale operator runbook (Option B): reach the lab from the phone
 
-Written 2026-12-02. Lives next to the homepage notes in homelab-wake1 (suggested path: `docs/tailscale-operator.md`).
+Written 2026-12-02. Lives next to the homepage notes in homelab-wake1.
 
 Personal tailnet only. Nothing here touches work systems.
 
@@ -203,7 +203,7 @@ In the admin console **Machines** you should see a device named `home` tagged `t
 
 ## 6. Part D: Headlamp through the same door
 
-Deploy Headlamp as in the plan (Helm chart or manifests; see `lab-next-steps-plan.md`, Part 2), but skip its Traefik ingress and
+Deploy Headlamp as in the plan (Helm chart or manifests; see `docs/archive/lab-next-steps-plan.md`, Part 2), but skip its Traefik ingress and
 create a Tailscale one instead:
 
 ```yaml

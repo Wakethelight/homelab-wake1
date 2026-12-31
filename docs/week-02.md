@@ -141,7 +141,7 @@ The Kubernetes session (Part K) starts with a health check. Skip it here.
 
 **Goal:** stay sharp on `kubectl`, and fix the three things you flagged in Week 1: getting YAML without hunting through the docs, create-vs-use for namespaces, and jsonpath.
 
-**How this works:** do each drill guided once now. Next Monday, start with 10 minutes redoing them from memory (no timer until Week 4). Keep [k8s-reference.md](../k8s-reference.md) open in a tab.
+**How this works:** do each drill guided once now. Next Monday, start with 10 minutes redoing them from memory (no timer until Week 4). Keep [k8s-reference.md](k8s-reference.md) open in a tab.
 
 **Time:** warm-up 5, Drill 6 (5), Drill 7 (20), Drill 8 (10). If you're short on time, do the warm-up and Drill 7 steps 1-3 only. That is a complete 30-minute session.
 

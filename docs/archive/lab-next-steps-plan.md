@@ -195,7 +195,7 @@ Change one description in `config/services.yaml`, run `./apply.sh`, and confirm 
 
 ## Part 4: Ops API (restart node, redeploy service from the phone)
 
-> Replaced 2026-12-23 by [ops/build-1-ops-console.md](ops/build-1-ops-console.md), which runs in the cluster. Kept for history.
+> Replaced 2026-12-23 by [ops/build-1-ops-console.md](../ops/build-1-ops-console.md), which runs in the cluster. Kept for history.
 
 ### 4.1 Design decisions
 

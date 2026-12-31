@@ -222,7 +222,7 @@ gh variable list
 
 **Goal:** understand what sits between a name and a pod: **DNS -> Service -> Endpoints -> pod**, and what breaks at each step. It is the same chain you will diagnose in Azure on Thursday (**name -> private IP -> path -> endpoint**), so the habit carries over.
 
-**How this works:** do each drill guided once now. Next Monday opens with the timed replays of Weeks 1-2 (see the ROADMAP); redo Drills 9-11 from memory when you have a spare 10 minutes. Keep [k8s-reference.md](../k8s-reference.md) open in a tab (the "DNS for Services and Pods" and "Debug Services" pages are in its bookmark table).
+**How this works:** do each drill guided once now. Next Monday opens with the timed replays of Weeks 1-2 (see the ROADMAP); redo Drills 9-11 from memory when you have a spare 10 minutes. Keep [k8s-reference.md](k8s-reference.md) open in a tab (the "DNS for Services and Pods" and "Debug Services" pages are in its bookmark table).
 
 **Time:** warm-up 5, Drill 9 (15), Drill 10 (8), Drill 11 (12). The **30-minute version** is warm-up, Drill 9 and Drill 10. Drill 12 is **overflow**.
 

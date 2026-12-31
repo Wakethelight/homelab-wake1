@@ -9,9 +9,12 @@ Learning and reference only. Nothing here is connected to, or copied into, any w
 | I want to... | Open |
 |---|---|
 | Build the Pi lab (Week 0) | [docs/pi-lab.md](docs/pi-lab.md) |
-| See the 14-week plan | [ROADMAP.md](ROADMAP.md) |
-| Do this week's work | [docs/week-05.md](docs/week-05.md) (Weeks 1 - 4: [week-01](docs/week-01.md), [week-02](docs/week-02.md), [week-03](docs/week-03.md), [week-04](docs/week-04.md)) |
-| Log what I learned | [docs/learning/learning-week-05.md](docs/learning/learning-week-05.md) |
+| See the plan (Nov 2026 to Feb 2027) | [ROADMAP.md](ROADMAP.md) |
+| Do this week's work | [docs/week-06.md](docs/week-06.md) (Weeks 1 - 5: [week-01](docs/week-01.md), [week-02](docs/week-02.md), [week-03](docs/week-03.md), [week-04](docs/week-04.md), [week-05](docs/week-05.md)) |
+| See what I learned | [LEARNING.md](LEARNING.md), with a log for each week |
+| Pick an optional build | [OVERFLOW.md](OVERFLOW.md) |
+| See the live map and the ops console | [docs/live-map/](docs/live-map/README.md), [docs/ops/](docs/ops/README.md) |
+| Look up a Kubernetes command | [docs/k8s-reference.md](docs/k8s-reference.md) |
 | See why the network looks the way it does | [docs/adr/0001-pi-lab-network.md](docs/adr/0001-pi-lab-network.md) |
 | See what is permanent vs ephemeral in Azure, and why | [docs/adr/0002-resource-lifecycle.md](docs/adr/0002-resource-lifecycle.md) |
 | Troubleshoot "I can't reach X" in Azure | [docs/runbooks/cant-reach-x.md](docs/runbooks/cant-reach-x.md) |
@@ -44,17 +47,18 @@ Nothing overlaps, so the home lab and Azure can be joined later (VPN, Arc, peeri
 
 ```
 homelab-wake1/
-├─ docs/                 weekly guides, ADRs, runbooks
+├─ docs/                 weekly guides, learning logs, ADRs, runbooks, live map and ops console guides
+├─ lab-api/              Python app: API, digest, ops console, live map, triage agent
 ├─ pi/                   configs + scripts that run ON the Pis (gateway/, scripts/)
 ├─ scripts/              PowerShell helpers for your Windows PC (vm/ holds scripts run on the Azure VM)
-├─ k8s/                  manifests (smoke tests now; Lab Console chart later)
+├─ k8s/                  manifests, one folder per app, most with an apply.sh
 ├─ terraform/
-│  ├─ modules/           tags, resource-group, linux-vm
+│  ├─ modules/           tags, resource-group, linux-vm, key-vault, storage-account
 │  ├─ policies/          custom policy definitions as JSON
 │  └─ envs/
 │     ├─ guardrails/     permanent: budget and Azure Policy (applied on merge)
-│     ├─ lab-core/       permanent: hub/spoke network, private DNS (applied on merge)
-│     └─ lab-ephemeral/  ephemeral: VM, private endpoints, later AKS (manual apply, destroyed nightly)
+│     ├─ lab-core/       permanent: hub/spoke network, private DNS, Key Vault (applied on merge)
+│     └─ lab-ephemeral/  ephemeral: VM, private endpoints, AKS (manual apply, destroyed nightly)
 └─ .github/              weekly-issue reminder, Terraform CI, manual lab dispatch, nightly cleanup, policy report
 ```
 
@@ -63,4 +67,4 @@ homelab-wake1/
 - **No secrets in git.** Tokens, kubeconfigs, `*.tfvars`, `backend.hcl` are in `.gitignore`. Use SOPS + age for anything that must be committed.
 - **Cost:** a budget alert is the first Azure resource you create. Anything with an hourly meter goes in `terraform/envs/lab-ephemeral`, which a nightly workflow destroys (ADR 0002). Pause that with the `LAB_KEEP_UNTIL` repo variable (UTC date) only when you mean to.
 - **Pin versions** (providers, charts, K3s) once something works.
-- **Commit weekly** and write a short entry in `LEARNING.md`. That log is the proof you're growing.
+- **Explain it from memory** at the end of the day. The answers go in `docs/learning/`. That log is the proof you're growing.

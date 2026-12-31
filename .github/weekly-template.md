@@ -5,14 +5,13 @@ Plan for this week: see `ROADMAP.md` and this week's `docs/week-NN.md`.
 - [ ] **Tue**: Azure build, part 1: design and Terraform
 - [ ] **Wed**: Azure build, part 2: identity and security on the same resources
 - [ ] **Thu**: Azure build, part 3: the lab build that uses it
-- [ ] **Fri**: AZ-700 study, commit, finish the log
+- [ ] **Fri**: AZ-700 study, then the Friday list below
 
 Minimum viable day = 15 minutes. A short day still counts.
 
-## Friday log (15 min)
-- What did I ship?
-- What broke, and how did I find it?
-- Which command did I look up twice?
-- What's next?
+## End of a day (5 min, optional)
+Say "done for today" to Claude and answer three questions from memory.
 
-Write it in `docs/learning/learning-week-NN.md`.
+## Friday (10 min)
+- [ ] Answer again: two things I got wrong this week
+- [ ] Read and merge the weekly bookkeeping PR

@@ -14,7 +14,7 @@ Two tracks, one capstone. The Pi cluster is the free Kubernetes gym; Azure is wh
 | Tue | **Azure build, part 1:** the week's design decision and the Terraform, with up to 30 minutes of AZ-700 study |
 | Wed | **Azure build, part 2:** identity and security on the same resources (SC-500 track, no exam date) |
 | Thu | **Build day:** something new that makes the lab more useful or ties the Pi lab to Azure. Python, Terraform, Helm and pipelines get practiced here. Up to 1.5 hours. |
-| Fri | **Study and log:** heavier AZ-700 study, commit, 15 minutes in `docs/learning/learning-week-NN.md` |
+| Fri | **Study and log:** heavier AZ-700 study, two recall questions from earlier in the week, then merge the weekly bookkeeping PR |
 
 - **Minimum viable day: 15 minutes.** A short day still counts. A skipped day doesn't reset anything.
 - Two missed weeks in a row means cut scope, not quit.
@@ -42,7 +42,8 @@ DevOps here means one loop: plan, code, test, release, deploy, monitor, learn. D
 ## How plans and logs work
 
 - **Plan:** `docs/week-NN.md`. Claude writes and replaces these.
-- **Log:** `docs/learning/learning-week-NN.md`. Yours. Claude never overwrites it. Each Monday Claude gives a pre-filled skeleton (from `docs/learning/_template.md`), and each Friday 3-5 lines to paste.
+- **Log:** `docs/learning/learning-week-NN.md`. At the end of a day I answer three questions from memory, and Claude saves my answers in my words. Claude fills in "Shipped" and never rewrites what I wrote.
+- **Bookkeeping:** Claude keeps this file, `CLAUDE-CONTEXT.md`, `LEARNING.md` and the `OVERFLOW.md` ticks current in one PR a week. I merge it.
 - **`LEARNING.md`:** only what spans weeks: the index, the benchmarks, the commands cheat sheet, and the "at work I would check first" list.
 
 ## Certification direction (decided 2026-12-03)
