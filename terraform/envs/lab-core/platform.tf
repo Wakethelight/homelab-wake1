@@ -41,12 +41,13 @@ resource "azurerm_private_dns_zone" "vault" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "vault" {
-  for_each             = local.blob_zone_links
-  name                 = "link-vault-${each.key}"
-  private_dns_zone_id  = azurerm_private_dns_zone.vault.id
-  virtual_network_id   = each.value
-  registration_enabled = false
-  tags                 = module.tags.tags
+  for_each              = local.blob_zone_links
+  name                  = "link-vault-${each.key}"
+  resource_group_name   = module.rg_net.name
+  private_dns_zone_name = azurerm_private_dns_zone.vault.name
+  virtual_network_id    = each.value
+  registration_enabled  = false
+  tags                  = module.tags.tags
 }
 
 # ---- Foundry: the model the triage agent asks --------------------------------------------------

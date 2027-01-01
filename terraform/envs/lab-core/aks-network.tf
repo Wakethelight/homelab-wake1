@@ -24,15 +24,17 @@ resource "azurerm_private_dns_zone" "aks" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "aks_hub" {
-  name                = "link-aks-hub"
-  private_dns_zone_id = azurerm_private_dns_zone.aks.id
-  virtual_network_id  = data.azurerm_virtual_network.hub.id
-  tags                = module.tags.tags
+  name                  = "link-aks-hub"
+  resource_group_name   = data.azurerm_resource_group.net.name
+  private_dns_zone_name = azurerm_private_dns_zone.aks.name
+  virtual_network_id    = data.azurerm_virtual_network.hub.id
+  tags                  = module.tags.tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "aks_spoke1" {
-  name                = "link-aks-spoke1"
-  private_dns_zone_id = azurerm_private_dns_zone.aks.id
-  virtual_network_id  = data.azurerm_virtual_network.spoke1.id
-  tags                = module.tags.tags
+  name                  = "link-aks-spoke1"
+  resource_group_name   = data.azurerm_resource_group.net.name
+  private_dns_zone_name = azurerm_private_dns_zone.aks.name
+  virtual_network_id    = data.azurerm_virtual_network.spoke1.id
+  tags                  = module.tags.tags
 }
