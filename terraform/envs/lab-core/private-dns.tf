@@ -13,10 +13,9 @@ resource "azurerm_private_dns_zone" "blob" {
 resource "azurerm_private_dns_zone_virtual_network_link" "blob" {
   for_each = local.blob_zone_links
 
-  name                  = "link-${each.key}"
-  private_dns_zone_name = azurerm_private_dns_zone.blob.name
-  resource_group_name   = module.rg_net.name
-  virtual_network_id    = each.value
-  registration_enabled  = false
-  tags                  = module.tags.tags
+  name                 = "link-${each.key}"
+  private_dns_zone_id  = azurerm_private_dns_zone.blob.id
+  virtual_network_id   = each.value
+  registration_enabled = false
+  tags                 = module.tags.tags
 }

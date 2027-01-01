@@ -1,6 +1,6 @@
 # 0010: How traffic gets into AKS
 
-- Status: proposed
+- Status: accepted
 - Date: 12/31/2026
 
 ## Context
